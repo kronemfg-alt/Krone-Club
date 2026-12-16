@@ -73,3 +73,13 @@ export function Loading() {
 export function Track({ pct }: { pct: number }) {
   return <div className="track"><div style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} /></div>
 }
+
+// Logo Krone (três picos) em traço. draw: anima o traço sendo desenhado
+export function KroneMark({ size = 120, draw = false }: { size?: number; draw?: boolean }) {
+  const lines = ['M15 510 L207 140 L400 510', 'M175 510 L430 10 L685 510', 'M465 510 L655 140 L850 510', 'M10 510 L855 510']
+  return (
+    <svg viewBox="-10 -10 885 542" width={size} height={size * 542 / 885} fill="none" stroke="currentColor" strokeWidth={14} strokeLinecap="round" strokeLinejoin="round" aria-label="Krone" role="img" className={draw ? 'mark-draw' : undefined}>
+      {lines.map((d, i) => <path key={i} d={d} pathLength={1} style={draw ? { animationDelay: `${1.1 + i * 0.25}s` } : undefined} />)}
+    </svg>
+  )
+}

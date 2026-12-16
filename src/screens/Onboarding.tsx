@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase, errMsg, firstName, memberNo, myTimezone, type Profile } from '../lib/supabase'
 import { t, lang, setLang, hasChosenLang, LANGS, COUNTRIES, countryName, DEFAULT_COUNTRY, revenueOptions, type Lang } from '../lib/i18n'
-import { BackIcon, Sheet } from '../ui'
+import { BackIcon, Sheet, KroneMark } from '../ui'
 import { Privacy } from './Privacy'
 
 export type Answers = { name: string; age: string; country: string; purpose: string; business: string; rev: string; sacrifice: string }
@@ -34,7 +34,7 @@ export function Onboarding({ signedIn, onDone }: { signedIn: boolean; onDone: (p
   useEffect(() => {
     if (!intro) return
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
-    const tm = window.setTimeout(endIntro, reduce ? 1200 : 4600)
+    const tm = window.setTimeout(endIntro, reduce ? 1200 : 5200)
     return () => clearTimeout(tm)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [intro])
@@ -132,8 +132,8 @@ export function Onboarding({ signedIn, onDone }: { signedIn: boolean; onDone: (p
     <div className="intro" onClick={endIntro} role="presentation">
       <div className="intro-glow" />
       <div className="intro-mark">
-        <span className="intro-logo">KRONE</span>
-        <span className="intro-line" />
+        <div className="intro-logo"><KroneMark size={132} draw /></div>
+        <span className="intro-word">KRONE</span>
       </div>
     </div>
   )
