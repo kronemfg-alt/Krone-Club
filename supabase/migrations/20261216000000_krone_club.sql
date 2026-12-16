@@ -20,6 +20,9 @@ create table public.profiles (
   onboarded boolean not null default false,
   goals_set boolean not null default false,
   is_admin boolean not null default false,
+  country text not null default 'BR',
+  language text not null default 'pt' check (language in ('pt', 'en', 'it', 'fr', 'es')),
+  timezone text not null default 'America/Sao_Paulo',
   created_at timestamptz not null default now()
 );
 
@@ -124,6 +127,12 @@ create table public.event_rsvps (
 create or replace function public.today_br() returns date
 language sql stable as $$ select (now() at time zone 'America/Sao_Paulo')::date $$;
 
+-- "Hoje" no fuso horário de quem está fazendo o check-in
+create or replace function public.today_for(uid uuid) returns date
+language sql stable security definer set search_path = public as $$
+  select (now() at time zone coalesce((select timezone from profiles where id = uid), 'America/Sao_Paulo'))::date
+$$;
+
 create or replace function public.is_admin() returns boolean
 language sql stable security definer set search_path = public as $$
   select coalesce((select is_admin from public.profiles where id = auth.uid()), false)
@@ -136,7 +145,7 @@ language sql stable as $$ select * from public.seasons where is_active limit 1 $
 create or replace function public.streak_of(uid uuid) returns int
 language plpgsql stable security definer set search_path = public as $$
 declare
-  d date := public.today_br();
+  d date := public.today_for(uid);
   n int := 0;
 begin
   if not exists (select 1 from checkins where user_id = uid and day = d) then
@@ -166,7 +175,8 @@ after insert on auth.users for each row execute function public.handle_new_user(
 -- ---------------------------------------------------------------------------
 create or replace function public.complete_onboarding(
   p_full_name text, p_age int, p_purpose text, p_business text,
-  p_revenue_goal text, p_sacrifice text, p_referral text
+  p_revenue_goal text, p_sacrifice text, p_referral text,
+  p_country text default 'BR', p_language text default 'pt', p_timezone text default 'America/Sao_Paulo'
 ) returns public.profiles
 language plpgsql security definer set search_path = public as $$
 declare
@@ -176,7 +186,8 @@ begin
   if auth.uid() is null then raise exception 'not_authenticated'; end if;
   if char_length(trim(coalesce(p_full_name, ''))) < 3 then raise exception 'invalid_name'; end if;
 
-  select * into me from profiles where id = auth.uid();
+  -- trava a linha: duas chamadas simultâneas não podem dar bônus em dobro
+  select * into me from profiles where id = auth.uid() for update;
   if me.onboarded then return me; end if;
 
   insert into applications (user_id, age, purpose, business, revenue_goal, sacrifice, consent_at)
@@ -190,6 +201,9 @@ begin
   update profiles
      set full_name = left(trim(p_full_name), 80),
          onboarded = true,
+         country = left(coalesce(nullif(p_country, ''), 'BR'), 2),
+         language = case when p_language in ('pt', 'en', 'it', 'fr', 'es') then p_language else 'pt' end,
+         timezone = case when exists (select 1 from pg_timezone_names where name = p_timezone) then p_timezone else 'America/Sao_Paulo' end,
          referred_by = ref.id
    where id = auth.uid()
   returning * into me;
@@ -203,7 +217,8 @@ begin
 end $$;
 
 create or replace function public.update_profile(
-  p_full_name text, p_avatar_url text, p_goals text[], p_season_goal text
+  p_full_name text, p_avatar_url text, p_goals text[], p_season_goal text,
+  p_language text default null, p_country text default null, p_timezone text default null
 ) returns public.profiles
 language plpgsql security definer set search_path = public as $$
 declare me public.profiles;
@@ -217,7 +232,10 @@ begin
     avatar_url = coalesce(p_avatar_url, avatar_url),
     goals = coalesce((select array_agg(left(trim(g), 60)) from unnest(p_goals) g), goals),
     goals_set = goals_set or p_goals is not null,
-    season_goal = coalesce(left(trim(p_season_goal), 120), season_goal)
+    season_goal = coalesce(left(trim(p_season_goal), 120), season_goal),
+    language = case when p_language in ('pt', 'en', 'it', 'fr', 'es') then p_language else language end,
+    country = coalesce(left(nullif(p_country, ''), 2), country),
+    timezone = case when exists (select 1 from pg_timezone_names where name = p_timezone) then p_timezone else timezone end
   where id = auth.uid()
   returning * into me;
   return me;
@@ -229,7 +247,7 @@ create or replace function public.do_checkin(p_goals_done boolean[], p_photo_url
 language plpgsql security definer set search_path = public as $$
 declare
   s public.seasons := public.active_season();
-  d date := public.today_br();
+  d date := public.today_for(auth.uid());
   done int;
   streak int;
   mult numeric;
@@ -259,14 +277,14 @@ create or replace function public.use_joker() returns json
 language plpgsql security definer set search_path = public as $$
 declare
   s public.seasons := public.active_season();
-  y date := public.today_br() - 1;
+  y date := public.today_for(auth.uid()) - 1;
 begin
   if auth.uid() is null then raise exception 'not_authenticated'; end if;
   if s.id is null or y < s.starts_on then raise exception 'no_active_season'; end if;
   if exists (select 1 from checkins where user_id = auth.uid() and day = y) then raise exception 'not_needed'; end if;
   if not exists (select 1 from checkins where user_id = auth.uid() and day = y - 1) then raise exception 'no_streak_to_save'; end if;
   if exists (select 1 from checkins where user_id = auth.uid() and is_joker
-             and date_trunc('month', day) = date_trunc('month', public.today_br())) then
+             and date_trunc('month', day) = date_trunc('month', public.today_for(auth.uid()))) then
     raise exception 'joker_used_this_month';
   end if;
   insert into checkins (user_id, season_id, day, goals_done, points, is_joker)
@@ -301,7 +319,7 @@ create or replace function public.my_squad() returns table (
 )
 language sql stable security definer set search_path = public as $$
   with me as (select public.squad_of(member_number) sq from profiles where id = auth.uid()),
-  wk as (select generate_series(public.today_br() - 6, public.today_br(), '1 day')::date d)
+  wk as (select generate_series(public.today_for(auth.uid()) - 6, public.today_for(auth.uid()), '1 day')::date d)
   select p.id, p.full_name, p.avatar_url, p.member_number, me.sq,
     c.id is not null,
     coalesce((select count(*) from unnest(c.goals_done) x where x), 0)::int,
@@ -310,7 +328,7 @@ language sql stable security definer set search_path = public as $$
     (select round(100.0 * count(*) / 7) from checkins c2 where c2.user_id = p.id and c2.day in (select d from wk) and not c2.is_joker)::int
   from profiles p
   cross join me
-  left join checkins c on c.user_id = p.id and c.day = public.today_br()
+  left join checkins c on c.user_id = p.id and c.day = public.today_for(p.id)
   where p.onboarded and public.squad_of(p.member_number) = me.sq
   order by p.member_number
 $$;

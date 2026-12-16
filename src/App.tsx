@@ -10,6 +10,7 @@ import { Rooms } from './screens/Rooms'
 import { Events } from './screens/Events'
 import { ProfileScreen } from './screens/Profile'
 import { Admin } from './screens/Admin'
+import { t, lang, setLang, type Lang } from './lib/i18n'
 
 type Tab = 'lock' | 'rank' | 'squad' | 'rooms' | 'events' | 'profile' | 'admin'
 const TABS: [Tab, string][] = [['lock', 'LOCK-IN'], ['rank', 'RANKING'], ['squad', 'SQUAD'], ['rooms', 'SALAS'], ['events', 'EVENTOS']]
@@ -45,7 +46,10 @@ export default function App() {
     if (!uid) { setProfile(null); setLoadedFor(null); return }
     void Promise.all([supabase.from('profiles').select('*').eq('id', uid).single(), loadSeason()]).then(([{ data }]) => {
       if (!alive) return
-      setProfile((data as Profile) ?? null)
+      const prof = data as Profile | null
+      // O idioma salvo no perfil vale em qualquer aparelho
+      if (prof?.onboarded && prof.language && prof.language !== lang()) { setLang(prof.language as Lang); location.reload(); return }
+      setProfile(prof ?? null)
       setLoadedFor(uid)
     })
     return () => { alive = false }
@@ -62,8 +66,8 @@ export default function App() {
   return (
     <div className="app">
       <header className="header">
-        <button onClick={() => setTab('lock')} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--silver)' }} aria-label="Início"><span className="logo">KRONE</span></button>
-        <button onClick={() => setTab('profile')} aria-label="Seu perfil" style={{ background: 'none', border: 'none', padding: 4, margin: -4 }}>
+        <button onClick={() => setTab('lock')} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--silver)' }} aria-label={t('Início')}><span className="logo">KRONE</span></button>
+        <button onClick={() => setTab('profile')} aria-label={t('Seu perfil')} style={{ background: 'none', border: 'none', padding: 4, margin: -4 }}>
           <Avatar name={profile.full_name} url={profile.avatar_url} size={32} />
         </button>
       </header>
@@ -76,9 +80,9 @@ export default function App() {
         {tab === 'profile' && <ProfileScreen profile={profile} season={season} onChange={setProfile} onAdmin={() => setTab('admin')} />}
         {tab === 'admin' && profile.is_admin && <Admin season={season} onBack={() => setTab('profile')} onSeason={() => void loadSeason()} />}
       </main>
-      <nav className="nav" aria-label="Navegação">
+      <nav className="nav" aria-label={t('Navegação')}>
         {TABS.map(([id, label]) => (
-          <button key={id} className={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>{label}<i /></button>
+          <button key={id} className={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>{id === 'rank' ? t('Ranking').toUpperCase() : t(label)}<i /></button>
         ))}
       </nav>
       <ToastHost />

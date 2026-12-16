@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { initials } from './lib/supabase'
+import { t } from './lib/i18n'
 
 export function Avatar({ name, url, size = 36 }: { name: string; url?: string | null; size?: number }) {
   return (
@@ -44,7 +45,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
       <div className="sheet fade" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="row between">
           <span className="label">{title}</span>
-          <button className="icon-btn" style={{ marginRight: -12 }} onClick={onClose} aria-label="Fechar"><CloseIcon /></button>
+          <button className="icon-btn" style={{ marginRight: -12 }} onClick={onClose} aria-label={t('Fechar')}><CloseIcon /></button>
         </div>
         {children}
       </div>
@@ -58,15 +59,15 @@ export function toast(m: string) { pushToast(m) }
 export function ToastHost() {
   const [msg, setMsg] = useState<string | null>(null)
   useEffect(() => {
-    let t: number | undefined
-    pushToast = (m) => { setMsg(m); clearTimeout(t); t = window.setTimeout(() => setMsg(null), 2800) }
-    return () => clearTimeout(t)
+    let tm: number | undefined
+    pushToast = (m) => { setMsg(m); clearTimeout(tm); tm = window.setTimeout(() => setMsg(null), 2800) }
+    return () => clearTimeout(tm)
   }, [])
   return msg ? <div className="toast fade" role="status">{msg}</div> : null
 }
 
 export function Loading() {
-  return <div className="center" style={{ alignItems: 'center', padding: 40 }}><div className="spin" aria-label="Carregando" /></div>
+  return <div className="center" style={{ alignItems: 'center', padding: 40 }}><div className="spin" aria-label={t('Carregando')} /></div>
 }
 
 export function Track({ pct }: { pct: number }) {

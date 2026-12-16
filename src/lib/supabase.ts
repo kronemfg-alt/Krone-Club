@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { t, locale } from './i18n'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string
@@ -18,6 +19,9 @@ export type Profile = {
   onboarded: boolean
   goals_set: boolean
   is_admin: boolean
+  country: string
+  language: string
+  timezone: string
 }
 
 export type Season = { id: number; name: string; starts_on: string; ends_on: string; prize: string; is_active: boolean }
@@ -37,10 +41,10 @@ const messages: Record<string, string> = {
 
 export function errMsg(e: unknown): string {
   const m = (e as { message?: string })?.message ?? String(e)
-  for (const k of Object.keys(messages)) if (m.includes(k)) return messages[k]
-  if (/rate limit/i.test(m)) return 'Muitas tentativas. Espere um minuto e tente de novo.'
-  if (/expired|invalid/i.test(m) && /otp|token/i.test(m)) return 'Código inválido ou expirado.'
-  return 'Algo deu errado. Tente de novo.'
+  for (const k of Object.keys(messages)) if (m.includes(k)) return t(messages[k])
+  if (/rate limit/i.test(m)) return t('Muitas tentativas. Espere um minuto e tente de novo.')
+  if (/expired|invalid/i.test(m) && /otp|token/i.test(m)) return t('Código inválido ou expirado.')
+  return t('Algo deu errado. Tente de novo.')
 }
 
 export function initials(name: string): string {
@@ -50,11 +54,13 @@ export function initials(name: string): string {
 }
 
 export function firstName(name: string): string {
-  return name.trim().split(/\s+/)[0] || 'Membro'
+  return name.trim().split(/\s+/)[0] || t('Membro')
 }
 
+export const myTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Sao_Paulo'
+// "Hoje" no fuso horário do aparelho (o servidor usa o fuso salvo no perfil)
 export function todayBR(): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+  return new Intl.DateTimeFormat('en-CA', { timeZone: myTimezone() }).format(new Date())
 }
 
 export function daysBetween(a: string, b: string): number {
@@ -63,13 +69,13 @@ export function daysBetween(a: string, b: string): number {
 
 export function ago(iso: string): string {
   const s = (Date.now() - Date.parse(iso)) / 1000
-  if (s < 60) return 'AGORA'
+  if (s < 60) return t('AGORA')
   if (s < 3600) return Math.floor(s / 60) + 'MIN'
   if (s < 86400) return Math.floor(s / 3600) + 'H'
-  if (s < 172800) return 'ONTEM'
-  return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).toUpperCase()
+  if (s < 172800) return t('ONTEM')
+  return new Date(iso).toLocaleDateString(locale(), { day: '2-digit', month: 'short' }).toUpperCase()
 }
 
 export function memberNo(n: number): string {
-  return 'Nº ' + String(n).padStart(4, '0')
+  return t('Nº') + ' ' + String(n).padStart(4, '0')
 }

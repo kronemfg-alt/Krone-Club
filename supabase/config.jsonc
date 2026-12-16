@@ -283,8 +283,8 @@
       // },
 
       "template": {
-        "magic_link": { "subject": "Seu código Krone Club", "content_path": "./supabase/templates/codigo.html" },
-        "confirmation": { "subject": "Seu código Krone Club", "content_path": "./supabase/templates/codigo.html" }
+        "magic_link": { "subject": "Krone Club · {{ .Token }}", "content_path": "./supabase/templates/codigo.html" },
+        "confirmation": { "subject": "Krone Club · {{ .Token }}", "content_path": "./supabase/templates/codigo.html" }
       },
 
       // Uncomment to customize notification email template
