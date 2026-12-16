@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase, type Profile, type Season } from './lib/supabase'
-import { Avatar, Loading, ToastHost } from './ui'
+import { Avatar, Loading, ToastHost, KroneMark } from './ui'
 import { Onboarding } from './screens/Onboarding'
 import { Setup } from './screens/Setup'
 import { LockIn } from './screens/LockIn'
@@ -66,7 +66,7 @@ export default function App() {
   return (
     <div className="app">
       <header className="header">
-        <button onClick={() => setTab('lock')} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--silver)' }} aria-label={t('Início')}><span className="logo">KRONE</span></button>
+        <button onClick={() => setTab('lock')} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--silver)' }} aria-label={t('Início')}><KroneMark size={34} /></button>
         <button onClick={() => setTab('profile')} aria-label={t('Seu perfil')} style={{ background: 'none', border: 'none', padding: 4, margin: -4 }}>
           <Avatar name={profile.full_name} url={profile.avatar_url} size={32} />
         </button>

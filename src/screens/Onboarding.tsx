@@ -141,7 +141,7 @@ export function Onboarding({ signedIn, onDone }: { signedIn: boolean; onDone: (p
   return (
     <div className="app intro-in" style={{ padding: 'max(24px, env(safe-area-inset-top)) 28px max(28px, env(safe-area-inset-bottom))' }}>
       <div className="row between" style={{ minHeight: 44 }}>
-        {showBack ? <button className="icon-btn" style={{ marginLeft: -12 }} onClick={back} aria-label={t('Voltar')}><BackIcon /></button> : <span className="logo">KRONE</span>}
+        {showBack ? <button className="icon-btn" style={{ marginLeft: -12 }} onClick={back} aria-label={t('Voltar')}><BackIcon /></button> : <span style={{ color: 'var(--silver)' }}><KroneMark size={34} /></span>}
         {stage === 'welcome' ? <button className="link muted" onClick={() => setStage('lang')}>{LANGS.find((x) => x.code === lang())?.name}</button> : <span className="label">{idx >= 0 ? `0${idx + 1} / 05` : ''}</span>}
       </div>
       <div className="track" style={{ marginTop: 12, background: stepPct ? '#222' : 'transparent' }}><div style={{ width: stepPct + '%' }} /></div>

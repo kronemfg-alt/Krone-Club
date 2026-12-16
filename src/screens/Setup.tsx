@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { supabase, errMsg, type Profile } from '../lib/supabase'
 import { t, currency } from '../lib/i18n'
+import { KroneMark } from '../ui'
 
 export function GoalsForm({ profile, onSaved, cta }: { profile: Profile; onSaved: (p: Profile) => void; cta?: string }) {
   cta = cta ?? t('Começar o Lock-In')
@@ -41,7 +42,7 @@ export function Setup({ profile, onSaved }: { profile: Profile; onSaved: (p: Pro
     <div className="app">
       <div className="scroll pad" style={{ paddingTop: 'max(32px, env(safe-area-inset-top))' }}>
         <div className="stack gap32 fade">
-          <span className="logo">KRONE</span>
+          <span style={{ color: 'var(--silver)' }}><KroneMark size={34} /></span>
           <div className="stack gap12">
             <span className="eyebrow">Lock-In · Season 01</span>
             <h1 className="q">{t('Defina o que você vai cumprir todo dia.')}</h1>
