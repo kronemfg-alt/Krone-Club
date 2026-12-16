@@ -100,7 +100,6 @@ const D: Record<string, [string, string, string, string]> = {
   'Verificando': ['Verifying', 'Verifica', 'Vérification', 'Verificando'],
   'Entrar no club': ['Enter the club', 'Entra nel club', 'Entrer dans le club', 'Entrar al club'],
   'Já sou membro': ['I’m already a member', 'Sono già membro', 'Je suis déjà membre', 'Ya soy miembro'],
-  'Não é para todo mundo.': ['Not for everyone.', 'Non è per tutti.', 'Pas pour tout le monde.', 'No es para todos.'],
   'Uma comunidade de jovens que constroem. Responda cinco perguntas. Cada perfil é analisado antes da entrada.': ['A community of young people who build. Answer five questions. Every profile is reviewed before entry.', 'Una community di giovani che costruiscono. Rispondi a cinque domande. Ogni profilo viene analizzato prima dell’ingresso.', 'Une communauté de jeunes qui construisent. Répondez à cinq questions. Chaque profil est analysé avant l’entrée.', 'Una comunidad de jóvenes que construyen. Responde cinco preguntas. Cada perfil se analiza antes de entrar.'],
   'Quem é você?': ['Who are you?', 'Chi sei?', 'Qui êtes-vous ?', '¿Quién eres?'],
   'Nome completo': ['Full name', 'Nome completo', 'Nom complet', 'Nombre completo'],

@@ -162,8 +162,8 @@ export function Onboarding({ signedIn, onDone }: { signedIn: boolean; onDone: (p
         )}
         {stage === 'welcome' && (
           <div className="stack gap24 fade">
-            <span className="eyebrow">Krone Club · Season 01</span>
-            <h1 className="h1" style={{ fontSize: 40, lineHeight: 1.15 }}>{t('Não é para todo mundo.')}</h1>
+            <span className="eyebrow">Season 01</span>
+            <h1 className="h1" style={{ fontSize: 40, lineHeight: 1.15 }}>Krone Club</h1>
             <p className="p" style={{ fontSize: 14 }}>{t('Uma comunidade de jovens que constroem. Responda cinco perguntas. Cada perfil é analisado antes da entrada.')}</p>
           </div>
         )}
