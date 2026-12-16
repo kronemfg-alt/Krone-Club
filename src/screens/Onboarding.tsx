@@ -29,6 +29,16 @@ export function Onboarding({ signedIn, onDone }: { signedIn: boolean; onDone: (p
   const [profile, setProfile] = useState<Profile | null>(null)
   const [showPrivacy, setShowPrivacy] = useState(false)
   const saved = useRef<Promise<Profile | null> | null>(null)
+  // Abertura: tela preta, o logo desce devagar e só então aparece a entrada (1x por visita)
+  const [intro, setIntro] = useState(() => !signedIn && !sessionStorage.getItem('krone_intro'))
+  useEffect(() => {
+    if (!intro) return
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const tm = window.setTimeout(endIntro, reduce ? 1200 : 4600)
+    return () => clearTimeout(tm)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [intro])
+  function endIntro() { sessionStorage.setItem('krone_intro', '1'); setIntro(false) }
 
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(a)) }, [a])
   const set = (k: keyof Answers) => (e: { target: { value: string } }) => setA((x) => ({ ...x, [k]: e.target.value }))
@@ -118,8 +128,18 @@ export function Onboarding({ signedIn, onDone }: { signedIn: boolean; onDone: (p
   const year = new Date().getFullYear() + (new Date().getMonth() >= 10 ? 1 : 0)
   const revs = revenueOptions(a.country)
 
+  if (intro) return (
+    <div className="intro" onClick={endIntro} role="presentation">
+      <div className="intro-glow" />
+      <div className="intro-mark">
+        <span className="intro-logo">KRONE</span>
+        <span className="intro-line" />
+      </div>
+    </div>
+  )
+
   return (
-    <div className="app" style={{ padding: 'max(24px, env(safe-area-inset-top)) 28px max(28px, env(safe-area-inset-bottom))' }}>
+    <div className="app intro-in" style={{ padding: 'max(24px, env(safe-area-inset-top)) 28px max(28px, env(safe-area-inset-bottom))' }}>
       <div className="row between" style={{ minHeight: 44 }}>
         {showBack ? <button className="icon-btn" style={{ marginLeft: -12 }} onClick={back} aria-label={t('Voltar')}><BackIcon /></button> : <span className="logo">KRONE</span>}
         {stage === 'welcome' ? <button className="link muted" onClick={() => setStage('lang')}>{LANGS.find((x) => x.code === lang())?.name}</button> : <span className="label">{idx >= 0 ? `0${idx + 1} / 05` : ''}</span>}
