@@ -11,6 +11,8 @@ import { Events } from './screens/Events'
 import { ProfileScreen } from './screens/Profile'
 import { Admin } from './screens/Admin'
 import { t, lang, setLang, type Lang } from './lib/i18n'
+import { InstallSheet } from './screens/Install'
+import { isStandalone } from './lib/extras'
 
 type Tab = 'lock' | 'rank' | 'squad' | 'rooms' | 'events' | 'profile' | 'admin'
 const TABS: [Tab, string][] = [['lock', 'LOCK-IN'], ['rank', 'RANKING'], ['squad', 'SQUAD'], ['rooms', 'SALAS'], ['events', 'EVENTOS']]
@@ -25,6 +27,14 @@ export default function App() {
   const [season, setSeason] = useState<Season | null>(null)
   const [tab, setTab] = useState<Tab>('lock')
   const [loadedFor, setLoadedFor] = useState<string | null | undefined>(undefined)
+  const [install, setInstall] = useState(false)
+  const inApp = !!profile?.onboarded && !!profile.goals_set
+  useEffect(() => {
+    if (!inApp || isStandalone() || localStorage.getItem('krone_install_seen')) return
+    const tm = window.setTimeout(() => setInstall(true), 1800)
+    return () => clearTimeout(tm)
+  }, [inApp])
+  const closeInstall = () => { localStorage.setItem('krone_install_seen', '1'); setInstall(false) }
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => setSession(data.session))
@@ -85,6 +95,7 @@ export default function App() {
           <button key={id} className={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>{id === 'rank' ? t('Ranking').toUpperCase() : t(label)}<i /></button>
         ))}
       </nav>
+      {install && <InstallSheet onClose={closeInstall} />}
       <ToastHost />
     </div>
   )

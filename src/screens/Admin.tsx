@@ -10,7 +10,7 @@ export function Admin({ season, onBack, onSeason }: { season: Season | null; onB
   const [members, setMembers] = useState<Member[] | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   const [q, setQ] = useState('')
-  const [s, setS] = useState({ name: season?.name ?? 'Season 01', starts_on: season?.starts_on ?? '', ends_on: season?.ends_on ?? '', prize: season?.prize ?? '' })
+  const [s, setS] = useState({ name: season?.name ?? 'Season 01', starts_on: season?.starts_on ?? '', ends_on: season?.ends_on ?? '', prize: season?.prize ?? '', perk_label: season?.perk_label ?? '', perk_code: season?.perk_code ?? '', perk_url: season?.perk_url ?? 'https://kronemgf.com' })
   const [stats, setStats] = useState({ checkinsToday: 0, posts: 0, events: 0 })
 
   useEffect(() => {
@@ -39,7 +39,7 @@ export function Admin({ season, onBack, onSeason }: { season: Season | null; onB
     const n = (parseInt((season?.name ?? '').replace(/\D/g, ''), 10) || 0) + 1
     const start = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
     const end = new Date(Date.parse(start + 'T12:00:00Z') + 89 * 86400000).toISOString().slice(0, 10)
-    const { error } = await supabase.from('seasons').insert({ name: `Season ${String(n).padStart(2, '0')}`, starts_on: start, ends_on: end, prize: season?.prize ?? '', is_active: true })
+    const { error } = await supabase.from('seasons').insert({ name: `Season ${String(n).padStart(2, '0')}`, starts_on: start, ends_on: end, prize: season?.prize ?? '', perk_label: season?.perk_label ?? '', perk_code: season?.perk_code ?? '', perk_url: season?.perk_url ?? '', is_active: true })
     if (error) return toast(errMsg(error))
     toast('Nova season aberta'); onSeason()
   }
@@ -98,6 +98,13 @@ export function Admin({ season, onBack, onSeason }: { season: Season | null; onB
             <label className="field grow"><span className="label">Fim</span><input className="input" type="date" value={s.ends_on} onChange={(e) => setS({ ...s, ends_on: e.target.value })} /></label>
           </div>
           <label className="field"><span className="label">Prêmio</span><input className="input" value={s.prize} onChange={(e) => setS({ ...s, prize: e.target.value })} /></label>
+          <div className="stack gap16" style={{ paddingTop: 8, borderTop: '1px solid var(--line)' }}>
+            <span className="eyebrow" style={{ paddingTop: 16 }}>Benefício de membro (cupom)</span>
+            <p className="p">Aparece no perfil de todos os membros. Deixe o código vazio para esconder.</p>
+            <label className="field"><span className="label">Título</span><input className="input" placeholder="15% OFF na loja Krone" value={s.perk_label} onChange={(e) => setS({ ...s, perk_label: e.target.value })} /></label>
+            <label className="field"><span className="label">Código do cupom</span><input className="input" placeholder="KRONECLUB15" value={s.perk_code} onChange={(e) => setS({ ...s, perk_code: e.target.value.toUpperCase().replace(/\s/g, '') })} /></label>
+            <label className="field"><span className="label">Link da loja</span><input className="input" type="url" value={s.perk_url} onChange={(e) => setS({ ...s, perk_url: e.target.value })} /></label>
+          </div>
           <button className="btn" onClick={saveSeason}>Salvar season</button>
           <button className="btn ghost" onClick={newSeason}>Encerrar e abrir nova season</button>
           <p className="p">Para dar o selo Krone Sponsored a um evento, abra o evento na aba Eventos. Para apagar posts, use o botão Apagar nas Salas.</p>

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase, errMsg, todayBR, daysBetween, type Profile, type Season } from '../lib/supabase'
 import { uploadImage, downloadReminder } from '../lib/media'
-import { Check, Loading, Sheet, Track, toast } from '../ui'
+import { Check, Loading, Sheet, Track, toast, KroneMark } from '../ui'
+import { BADGES, badgeName } from '../lib/extras'
 import { t, locale } from '../lib/i18n'
 
 type Checkin = { id: number; day: string; goals_done: boolean[]; photo_url: string | null; points: number; is_joker: boolean }
@@ -17,6 +18,7 @@ export function LockIn({ profile, season, onOpenProfile }: { profile: Profile; s
   const [preview, setPreview] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const [badge, setBadge] = useState<number | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const today = todayBR()
 
@@ -67,7 +69,8 @@ export function LockIn({ profile, season, onOpenProfile }: { profile: Profile; s
       if (error) throw error
       const r = data as { points: number; streak: number }
       setPhoto(null); setPreview(null)
-      toast(t('Check-in feito · +{n} pts', { n: r.points }))
+      if (BADGES.some((b) => b.days === r.streak)) setBadge(r.streak)
+      else toast(t('Check-in feito · +{n} pts', { n: r.points }))
       await load()
     } catch (e) { setErr(errMsg(e)) }
     setBusy(false)
@@ -166,6 +169,19 @@ export function LockIn({ profile, season, onOpenProfile }: { profile: Profile; s
           {err && <p className="error" role="alert">{err}</p>}
           <button className="btn" onClick={confirm} disabled={busy}>{busy ? t('Enviando') : t('Confirmar check-in')}</button>
           <button className="btn ghost" onClick={() => fileRef.current?.click()} disabled={busy}>{t('Trocar foto')}</button>
+        </Sheet>
+      )}
+      {badge && (
+        <Sheet title={t('Conquista desbloqueada')} onClose={() => setBadge(null)}>
+          <div className="stack gap16 badge-win" style={{ alignItems: 'center', textAlign: 'center', padding: '12px 0' }}>
+            <span style={{ color: 'var(--silver)' }}><KroneMark size={88} draw /></span>
+            <span style={{ fontSize: 64, fontWeight: 200, lineHeight: 1 }}>{badge}</span>
+            <span className="eyebrow">{t('dias seguidos')}</span>
+            <span style={{ fontSize: 22, fontWeight: 300 }}>{badgeName(badge)}</span>
+            <p className="p">{t('Seu selo já aparece no perfil e no cartão dos Stories.')}</p>
+          </div>
+          <button className="btn" onClick={() => { setBadge(null); onOpenProfile() }}>{t('Ver no perfil')}</button>
+          <button className="btn ghost" onClick={() => setBadge(null)}>{t('Continuar')}</button>
         </Sheet>
       )}
     </div>

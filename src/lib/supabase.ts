@@ -24,7 +24,7 @@ export type Profile = {
   timezone: string
 }
 
-export type Season = { id: number; name: string; starts_on: string; ends_on: string; prize: string; is_active: boolean }
+export type Season = { id: number; name: string; starts_on: string; ends_on: string; prize: string; is_active: boolean; perk_label?: string; perk_code?: string; perk_url?: string }
 
 const messages: Record<string, string> = {
   not_authenticated: 'Sua sessão expirou. Entre de novo.',

@@ -7,6 +7,8 @@ import { GoalsForm } from './Setup'
 import { Privacy } from './Privacy'
 import { squadName } from './Ranking'
 import { t, LANGS, COUNTRIES, countryName, setLang, type Lang } from '../lib/i18n'
+import { BADGES, bestStreak, topBadge, badgeName, isStandalone } from '../lib/extras'
+import { InstallSheet } from './Install'
 
 export function ProfileScreen({ profile, season, onChange, onAdmin }: { profile: Profile; season: Season | null; onChange: (p: Profile) => void; onAdmin: () => void }) {
   const [editGoals, setEditGoals] = useState(false)
@@ -14,6 +16,8 @@ export function ProfileScreen({ profile, season, onChange, onAdmin }: { profile:
   const [name, setName] = useState(profile.full_name)
   const [busy, setBusy] = useState(false)
   const [stats, setStats] = useState<{ points: number; streak: number; rank: number | null }>({ points: 0, streak: 0, rank: null })
+  const [best, setBest] = useState(0)
+  const [install, setInstall] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const refLink = `${location.origin}/?ref=${profile.referral_code}`
 
@@ -23,6 +27,19 @@ export function ProfileScreen({ profile, season, onChange, onAdmin }: { profile:
       if (me) setStats({ points: me.points, streak: me.streak, rank: me.rank })
     })
   }, [profile.id])
+
+  useEffect(() => {
+    if (!season) return
+    void supabase.from('checkins').select('day').eq('user_id', profile.id).gte('day', season.starts_on).lte('day', season.ends_on)
+      .then(({ data }) => setBest(bestStreak(((data as { day: string }[] | null) ?? []).map((c) => c.day))))
+  }, [profile.id, season])
+  const next = BADGES.find((b) => best < b.days)
+
+  async function copyPerk() {
+    const code = season?.perk_code ?? ''
+    try { await navigator.clipboard.writeText(code); toast(t('Cupom copiado')) }
+    catch { prompt(t('Copie o cupom:'), code) }
+  }
 
   async function avatar(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0]; e.target.value = ''
@@ -59,7 +76,7 @@ export function ProfileScreen({ profile, season, onChange, onAdmin }: { profile:
   async function story() {
     const total = season ? daysBetween(season.starts_on, season.ends_on) + 1 : 90
     const day = season ? Math.min(total, Math.max(1, daysBetween(season.starts_on, todayBR()) + 1)) : 1
-    const blob = await storyImage({ name: profile.full_name, number: memberNo(profile.member_number), streak: stats.streak, day, total, points: stats.points, rank: stats.rank, season: season?.name ?? 'Season 01' })
+    const blob = await storyImage({ name: profile.full_name, number: memberNo(profile.member_number), streak: stats.streak, day, total, points: stats.points, rank: stats.rank, season: season?.name ?? 'Season 01', badge: topBadge(best) ? badgeName(topBadge(best)!.days) : undefined })
     await shareOrDownload(blob, 'krone-lockin.png', t('Dia {d} do Lock-In. {l}', { d: day, l: refLink }))
   }
 
@@ -91,6 +108,34 @@ export function ProfileScreen({ profile, season, onChange, onAdmin }: { profile:
 
       <MemberCard name={profile.full_name} number={profile.member_number} season={season?.name} />
       <button className="btn" onClick={story}>{t('Compartilhar no Stories')}</button>
+
+      <section className="stack gap16">
+        <span className="eyebrow">{t('Conquistas')}</span>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8 }}>
+          {BADGES.map((b) => {
+            const on = best >= b.days
+            return (
+              <div key={b.days} className="stack gap8" style={{ alignItems: 'center', textAlign: 'center' }} aria-label={`${badgeName(b.days)}: ${on ? t('conquistado') : t('bloqueado')}`}>
+                <span className={'badge' + (on ? ' on' : '')}>{b.days}</span>
+                <span className="tiny" style={{ letterSpacing: 1, color: on ? 'var(--silver)' : 'var(--dim)', lineHeight: 1.4 }}>{badgeName(b.days)}</span>
+              </div>
+            )
+          })}
+        </div>
+        <p className="p">{next ? t('Melhor sequência: {b} dias. Faltam {n} para “{x}”.', { b: best, n: next.days - best, x: badgeName(next.days) }) : t('Você completou todas as conquistas da season.')}</p>
+      </section>
+
+      {season?.perk_code && (
+        <section className="box stack gap12">
+          <span className="eyebrow">{t('Benefício de membro')}</span>
+          <span style={{ fontSize: 20, fontWeight: 300 }}>{season.perk_label || t('Desconto na loja Krone')}</span>
+          <div className="row gap12" style={{ borderBottom: '1px solid var(--ring)', paddingBottom: 10 }}>
+            <span className="grow" style={{ fontSize: 18, letterSpacing: 4 }}>{season.perk_code}</span>
+            <button className="link" style={{ padding: 0 }} onClick={copyPerk}>{t('Copiar')}</button>
+          </div>
+          {season.perk_url && <a className="btn ghost sm" style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none', padding: '0 20px' }} href={season.perk_url} target="_blank" rel="noopener">{t('Ir para a loja')}</a>}
+        </section>
+      )}
 
       <section className="stack gap12">
         <span className="eyebrow">{t('Indique e ganhe')}</span>
@@ -124,6 +169,7 @@ export function ProfileScreen({ profile, season, onChange, onAdmin }: { profile:
       </section>
 
       <section className="stack" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
+        {!isStandalone() && <button className="link" style={{ textAlign: 'left' }} onClick={() => setInstall(true)}>{t('Instalar o app')}</button>}
         <button className="link" style={{ textAlign: 'left' }} onClick={() => { downloadReminder(21); toast(t('Abra o arquivo para criar o lembrete')) }}>{t('Lembrete diário (21h)')}</button>
         {profile.is_admin && <button className="link" style={{ textAlign: 'left' }} onClick={onAdmin}>{t('Painel admin')}</button>}
         <button className="link muted" style={{ textAlign: 'left' }} onClick={() => setPrivacy(true)}>{t('Privacidade')}</button>
@@ -132,6 +178,7 @@ export function ProfileScreen({ profile, season, onChange, onAdmin }: { profile:
       </section>
 
       {editGoals && <Sheet title={t('Metas')} onClose={() => setEditGoals(false)}><GoalsForm profile={profile} cta={t('Salvar')} onSaved={(p) => { onChange(p); setEditGoals(false); toast(t('Metas salvas')) }} /></Sheet>}
+      {install && <InstallSheet onClose={() => setInstall(false)} />}
       {privacy && <Sheet title={t('Privacidade')} onClose={() => setPrivacy(false)}><Privacy /></Sheet>}
     </div>
   )

@@ -44,7 +44,7 @@ export function downloadReminder(hour = 21) {
 }
 
 // Arte para o Stories (1080x1920) com o cartão de membro e o streak.
-export async function storyImage(o: { name: string; number: string; streak: number; day: number; total: number; points: number; rank: number | null; season: string }): Promise<Blob> {
+export async function storyImage(o: { name: string; number: string; streak: number; day: number; total: number; points: number; rank: number | null; season: string; badge?: string }): Promise<Blob> {
   await document.fonts.ready
   const W = 1080, H = 1920
   const c = document.createElement('canvas')
@@ -59,7 +59,11 @@ export async function storyImage(o: { name: string; number: string; streak: numb
     ;(g as unknown as { letterSpacing: string }).letterSpacing = spacing + 'px'
     g.fillText(str, x, y)
   }
-  text('KRONE', 120, 220, 44, 300, silver, 28)
+  // logo (três picos)
+  g.save(); g.translate(120, 150); g.scale(170 / 865, 170 / 865)
+  g.strokeStyle = silver; g.lineWidth = 22; g.lineCap = 'round'; g.lineJoin = 'round'
+  g.stroke(new Path2D('M15 510 L207 140 L400 510 M175 510 L430 10 L685 510 M465 510 L655 140 L850 510 M10 510 L855 510'))
+  g.restore()
   text(`LOCK-IN · ${o.season.toUpperCase()}`, 120, 420, 30, 400, muted, 10)
   text(String(o.streak), 110, 760, 360, 200, silver, -12)
   text(t('DIAS DE STREAK'), 120, 850, 32, 400, muted, 10)
@@ -67,6 +71,7 @@ export async function storyImage(o: { name: string; number: string; streak: numb
   g.fillStyle = silver; g.fillRect(120, 940, (W - 240) * Math.min(1, o.day / o.total), 2)
   text(t('DIA {d} / {t}', { d: o.day, t: o.total }), 120, 1010, 30, 400, muted, 8)
   text(`${o.points} PTS`, W - 120, 1010, 30, 400, silver, 8, 'right')
+  if (o.badge) text(t('CONQUISTA · {b}', { b: o.badge.toUpperCase() }), 120, 1090, 28, 400, silver, 8)
   // cartão
   const x = 120, y = 1180, w = W - 240, h = Math.round(w / 1.586)
   g.strokeStyle = '#3A3A3A'; g.lineWidth = 2

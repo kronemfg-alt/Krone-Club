@@ -115,3 +115,8 @@ a { color: var(--silver); }
 @keyframes introOut { to { opacity: 0; } }
 @keyframes introIn { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .intro, .intro * { animation-duration: .01s !important; animation-delay: 0s !important; } }
+
+/* Conquistas */
+.badge { width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--line2); display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 200; color: #444; }
+.badge.on { border-color: var(--silver); color: var(--silver); box-shadow: 0 0 24px rgba(200,200,200,.12); }
+.badge-win { animation: fade .6s ease; }
