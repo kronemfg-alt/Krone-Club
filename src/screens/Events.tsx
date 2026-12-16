@@ -1,0 +1,121 @@
+import { useEffect, useState } from 'react'
+import { supabase, errMsg, type Profile } from '../lib/supabase'
+import { Loading, Sheet, toast } from '../ui'
+
+const KINDS = ['TREINO', 'JANTAR', 'ENCONTRO', 'VIAGEM'] as const
+export const SPONSOR_MIN = 8
+type Ev = { id: number; host_id: string; kind: string; title: string; starts_at: string; place: string; description: string; sponsored: boolean; profiles: { full_name: string }; event_rsvps: { user_id: string; profiles: { full_name: string } }[] }
+
+function when(iso: string) {
+  const d = new Date(iso)
+  return d.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short' }).replace('.', '').toUpperCase() + ' · ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+}
+
+export function Events({ profile }: { profile: Profile }) {
+  const [list, setList] = useState<Ev[] | null>(null)
+  const [creating, setCreating] = useState(false)
+  const [open, setOpen] = useState<Ev | null>(null)
+
+  async function load() {
+    const since = new Date(Date.now() - 6 * 3600000).toISOString()
+    const { data } = await supabase.from('events').select('*, profiles(full_name), event_rsvps(user_id, profiles(full_name))').gte('starts_at', since).order('starts_at')
+    setList((data as unknown as Ev[]) ?? [])
+  }
+  useEffect(() => { void load() }, [])
+
+  async function rsvp(e: Ev) {
+    const going = e.event_rsvps.some((r) => r.user_id === profile.id)
+    const { error } = going
+      ? await supabase.from('event_rsvps').delete().eq('event_id', e.id).eq('user_id', profile.id)
+      : await supabase.from('event_rsvps').insert({ event_id: e.id, user_id: profile.id })
+    if (error) return toast(errMsg(error))
+    if (!going) toast('Presença confirmada')
+    await load()
+  }
+
+  async function sponsor(e: Ev) {
+    const { error } = await supabase.from('events').update({ sponsored: !e.sponsored }).eq('id', e.id)
+    if (error) return toast(errMsg(error))
+    setOpen(null); await load()
+  }
+
+  async function remove(e: Ev) {
+    if (!confirm('Cancelar este evento?')) return
+    const { error } = await supabase.from('events').delete().eq('id', e.id)
+    if (error) return toast(errMsg(error))
+    setOpen(null); await load()
+  }
+
+  return (
+    <div className="pad stack gap24 fade">
+      <div className="row between"><h2 className="h2">Eventos</h2><button className="link" onClick={() => setCreating(true)}>+ Criar</button></div>
+      <p className="p">Treinos, jantares, encontros e viagens criados pelos membros. Com {SPONSOR_MIN} confirmados, vira Krone Sponsored: a marca entra com kit e apoio.</p>
+      {!list ? <Loading /> : list.length === 0 ? <p className="p" style={{ color: 'var(--silver)' }}>Nenhum evento marcado. Crie o primeiro.</p> : list.map((e) => {
+        const going = e.event_rsvps.some((r) => r.user_id === profile.id)
+        const sponsored = e.sponsored || e.event_rsvps.length >= SPONSOR_MIN
+        return (
+          <article key={e.id} className="stack gap8" style={{ paddingBottom: 24, borderBottom: '1px solid var(--line)' }}>
+            <div className="row between gap8"><span className="label">{e.kind} · {when(e.starts_at)}</span>{sponsored && <span className="badge">KRONE SPONSORED</span>}</div>
+            <button onClick={() => setOpen(e)} style={{ background: 'none', border: 'none', padding: 0, textAlign: 'left', color: 'var(--silver)', fontSize: 20, fontWeight: 300, letterSpacing: 0.5 }}>{e.title}</button>
+            <span className="p" style={{ fontSize: 12 }}>{e.place} · por {e.host_id === profile.id ? 'você' : e.profiles.full_name}</span>
+            <div className="row between gap12" style={{ paddingTop: 4 }}>
+              <button className="link muted" onClick={() => setOpen(e)}>{e.event_rsvps.length} confirmados</button>
+              <button className={'btn sm' + (going ? '' : ' ghost')} style={going ? {} : { borderColor: 'var(--silver)' }} onClick={() => rsvp(e)}>{going ? 'Confirmado' : 'Eu vou'}</button>
+            </div>
+          </article>
+        )
+      })}
+      {creating && <CreateEvent profile={profile} onClose={(ok) => { setCreating(false); if (ok) void load() }} />}
+      {open && (
+        <Sheet title={open.kind} onClose={() => setOpen(null)}>
+          <span style={{ fontSize: 24, fontWeight: 300 }}>{open.title}</span>
+          <span className="label">{when(open.starts_at)}</span>
+          <span className="p">{open.place} · por {open.profiles.full_name}</span>
+          {open.description && <p className="body">{open.description}</p>}
+          <div className="stack gap8"><span className="label">Confirmados ({open.event_rsvps.length})</span>
+            <p className="p">{open.event_rsvps.map((r) => r.profiles.full_name).join(', ') || 'Ninguém ainda.'}</p></div>
+          <a className="link muted" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(open.place)}`} target="_blank" rel="noreferrer">Ver no mapa</a>
+          {profile.is_admin && <button className="btn ghost" onClick={() => sponsor(open)}>{open.sponsored ? 'Remover patrocínio' : 'Marcar como Krone Sponsored'}</button>}
+          {(open.host_id === profile.id || profile.is_admin) && <button className="btn ghost" onClick={() => remove(open)}>Cancelar evento</button>}
+        </Sheet>
+      )}
+    </div>
+  )
+}
+
+function CreateEvent({ profile, onClose }: { profile: Profile; onClose: (ok: boolean) => void }) {
+  const [kind, setKind] = useState<string>('TREINO')
+  const [title, setTitle] = useState('')
+  const [date, setDate] = useState('')
+  const [time, setTime] = useState('07:00')
+  const [place, setPlace] = useState('')
+  const [desc, setDesc] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const ok = title.trim().length >= 3 && date && time && place.trim().length >= 2
+  async function save() {
+    const starts = new Date(`${date}T${time}:00`)
+    if (starts.getTime() < Date.now()) return setErr('Escolha uma data no futuro.')
+    setBusy(true); setErr('')
+    const { error } = await supabase.from('events').insert({ host_id: profile.id, kind, title: title.trim(), starts_at: starts.toISOString(), place: place.trim(), description: desc.trim() })
+    setBusy(false)
+    if (error) return setErr(errMsg(error))
+    toast('Evento criado'); onClose(true)
+  }
+  return (
+    <Sheet title="Novo evento" onClose={() => onClose(false)}>
+      <div className="tabs" role="radiogroup" aria-label="Tipo">
+        {KINDS.map((k) => <button key={k} role="radio" aria-checked={kind === k} className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>{k}</button>)}
+      </div>
+      <label className="field"><span className="label">Título</span><input className="input" maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: Corrida 10K + café" /></label>
+      <div className="row gap16">
+        <label className="field grow"><span className="label">Data</span><input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+        <label className="field" style={{ width: 110 }}><span className="label">Hora</span><input className="input" type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
+      </div>
+      <label className="field"><span className="label">Local</span><input className="input" maxLength={120} value={place} onChange={(e) => setPlace(e.target.value)} placeholder="Ex.: Parque Ibirapuera, portão 3" /></label>
+      <label className="field"><span className="label">Detalhes (opcional)</span><textarea className="textarea" rows={2} maxLength={1000} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="O que levar, ritmo, valor…" /></label>
+      {err && <p className="error" role="alert">{err}</p>}
+      <button className="btn" disabled={!ok || busy} onClick={save}>{busy ? 'Criando' : 'Criar evento'}</button>
+    </Sheet>
+  )
+}
