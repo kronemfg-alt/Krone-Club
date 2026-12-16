@@ -27,7 +27,7 @@ export function Ranking({ profile, season }: { profile: Profile; season: Season 
             <div key={r.user_id} className="row gap16" style={{ minHeight: 60, padding: '0 12px', borderBottom: '1px solid var(--line)', background: me ? '#111' : 'transparent' }}>
               <span className="light muted" style={{ width: 22, fontSize: 12 }}>{String(r.rank).padStart(2, '0')}</span>
               <Avatar name={r.full_name} url={r.avatar_url} size={32} />
-              <span className="grow stack gap4"><span style={{ fontSize: 14, fontWeight: me ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{me ? 'Você' : r.full_name}</span><span className="tiny" style={{ letterSpacing: 1 }}>{r.streak} dias de streak</span></span>
+              <span className="grow stack gap4"><span style={{ fontSize: 14, fontWeight: me ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{me ? 'Você' : r.full_name}</span><span className="tiny" style={{ letterSpacing: 1 }}>{r.streak} {r.streak === 1 ? "dia" : "dias"} de streak</span></span>
               <span className="light" style={{ fontSize: 14, letterSpacing: 1 }}>{r.points}</span>
             </div>
           )
@@ -64,7 +64,7 @@ export function Squad({ profile }: { profile: Profile }) {
         {rows.map((m) => (
           <button key={m.user_id} className="item goal" onClick={() => m.photo_today && setView(m)} disabled={!m.photo_today} aria-label={m.photo_today ? `Ver check-in de ${m.full_name}` : undefined}>
             <Avatar name={m.full_name} url={m.avatar_url} size={40} />
-            <span className="grow stack gap4"><span style={{ fontSize: 14 }}>{m.user_id === profile.id ? 'Você' : m.full_name}</span><span className="p" style={{ fontSize: 12 }}>{m.checked_today ? `${m.goals_today}/3 metas hoje · ${m.streak} dias` : `Sem check-in hoje · ${m.streak} dias`}</span></span>
+            <span className="grow stack gap4"><span style={{ fontSize: 14 }}>{m.user_id === profile.id ? 'Você' : m.full_name}</span><span className="p" style={{ fontSize: 12 }}>{m.checked_today ? `${m.goals_today}/3 metas hoje · ${m.streak} ${m.streak === 1 ? "dia" : "dias"}` : `Sem check-in hoje · ${m.streak} ${m.streak === 1 ? "dia" : "dias"}`}</span></span>
             {m.photo_today ? <img className="thumb" src={m.photo_today} alt="" /> : <span className="tiny">Pendente</span>}
           </button>
         ))}

@@ -23,7 +23,7 @@ export function Rooms({ profile }: { profile: Profile }) {
 
   async function load(r = room) {
     const { data } = await supabase.from('posts')
-      .select('id, body, created_at, user_id, profiles(full_name, avatar_url), post_likes(user_id), comments(count)')
+      .select('id, body, created_at, user_id, profiles!posts_user_id_fkey(full_name, avatar_url), post_likes(user_id), comments(count)')
       .eq('room', r).order('created_at', { ascending: false }).limit(50)
     setPosts((data as unknown as Post[]) ?? [])
   }

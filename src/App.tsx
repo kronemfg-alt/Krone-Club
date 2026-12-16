@@ -23,7 +23,7 @@ export default function App() {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [season, setSeason] = useState<Season | null>(null)
   const [tab, setTab] = useState<Tab>('lock')
-  const [booting, setBooting] = useState(true)
+  const [loadedFor, setLoadedFor] = useState<string | null | undefined>(undefined)
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => setSession(data.session))
@@ -40,15 +40,19 @@ export default function App() {
   const ready = session !== undefined
   useEffect(() => {
     if (!ready) return
-    if (!uid) { setProfile(null); setBooting(false); return }
-    setBooting(true)
+    let alive = true
+    setTab('lock')
+    if (!uid) { setProfile(null); setLoadedFor(null); return }
     void Promise.all([supabase.from('profiles').select('*').eq('id', uid).single(), loadSeason()]).then(([{ data }]) => {
+      if (!alive) return
       setProfile((data as Profile) ?? null)
-      setBooting(false)
+      setLoadedFor(uid)
     })
+    return () => { alive = false }
   }, [uid, ready, loadSeason])
 
-  if (session === undefined || booting) return <div className="app"><Loading /></div>
+  // Só mostra algo depois de carregar o perfil desta sessão (evita pular a análise)
+  if (!ready || loadedFor !== (uid ?? null)) return <div className="app"><Loading /></div>
 
   if (!session || !profile || !profile.onboarded) {
     return <><Onboarding key={session ? 'in' : 'out'} signedIn={!!session} onDone={(p) => { setProfile(p); void loadSeason() }} /><ToastHost /></>

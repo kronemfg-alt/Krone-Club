@@ -18,7 +18,7 @@ export function Events({ profile }: { profile: Profile }) {
 
   async function load() {
     const since = new Date(Date.now() - 6 * 3600000).toISOString()
-    const { data } = await supabase.from('events').select('*, profiles(full_name), event_rsvps(user_id, profiles(full_name))').gte('starts_at', since).order('starts_at')
+    const { data } = await supabase.from('events').select('*, profiles!events_host_id_fkey(full_name), event_rsvps(user_id, profiles(full_name))').gte('starts_at', since).order('starts_at')
     setList((data as unknown as Ev[]) ?? [])
   }
   useEffect(() => { void load() }, [])
