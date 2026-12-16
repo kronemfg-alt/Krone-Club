@@ -425,3 +425,12 @@ begin
 end $$;
 revoke execute on function public.delete_me from anon, public;
 grant execute on function public.delete_me to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Permissões das tabelas para quem está logado.
+-- Projetos Supabase criados depois de 30/05/2026 não liberam as tabelas sozinhos.
+-- Quem pode ver ou mudar cada linha continua definido pelas regras (RLS) acima.
+-- ---------------------------------------------------------------------------
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
