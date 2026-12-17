@@ -46,3 +46,13 @@ export function platform(): 'ios' | 'android' | 'other' {
 }
 // Navegador dentro do Instagram, Facebook ou TikTok: não deixa instalar
 export const inAppBrowser = () => /Instagram|FBAN|FBAV|TikTok|musical_ly|BytedanceWebview/i.test(navigator.userAgent)
+
+// Tema claro/escuro
+export type Theme = 'dark' | 'light'
+export const getTheme = (): Theme => (localStorage.getItem('krone_theme') === 'light' ? 'light' : 'dark')
+export function setTheme(th: Theme) {
+  localStorage.setItem('krone_theme', th)
+  if (th === 'light') document.documentElement.setAttribute('data-theme', 'light')
+  else document.documentElement.removeAttribute('data-theme')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', th === 'light' ? '#8a8a8a' : '#000000')
+}

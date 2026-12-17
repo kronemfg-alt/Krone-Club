@@ -7,7 +7,7 @@ import { GoalsForm } from './Setup'
 import { Privacy } from './Privacy'
 import { squadName } from './Ranking'
 import { t, LANGS, COUNTRIES, countryName, setLang, type Lang } from '../lib/i18n'
-import { BADGES, bestStreak, topBadge, badgeName, isStandalone } from '../lib/extras'
+import { BADGES, bestStreak, topBadge, badgeName, isStandalone, getTheme, setTheme, type Theme } from '../lib/extras'
 import { InstallSheet } from './Install'
 
 export function ProfileScreen({ profile, season, onChange, onAdmin }: { profile: Profile; season: Season | null; onChange: (p: Profile) => void; onAdmin: () => void }) {
@@ -18,6 +18,7 @@ export function ProfileScreen({ profile, season, onChange, onAdmin }: { profile:
   const [stats, setStats] = useState<{ points: number; streak: number; rank: number | null }>({ points: 0, streak: 0, rank: null })
   const [best, setBest] = useState(0)
   const [install, setInstall] = useState(false)
+  const [theme, setTh] = useState<Theme>(getTheme())
   const fileRef = useRef<HTMLInputElement>(null)
   const refLink = `${location.origin}/?ref=${profile.referral_code}`
 
@@ -116,7 +117,7 @@ export function ProfileScreen({ profile, season, onChange, onAdmin }: { profile:
             const on = best >= b.days
             return (
               <div key={b.days} className="stack gap8" style={{ alignItems: 'center', textAlign: 'center' }} aria-label={`${badgeName(b.days)}: ${on ? t('conquistado') : t('bloqueado')}`}>
-                <span className={'badge' + (on ? ' on' : '')}>{b.days}</span>
+                <span className={'medal' + (on ? ' on' : '')}>{b.days}</span>
                 <span className="tiny" style={{ letterSpacing: 1, color: on ? 'var(--silver)' : 'var(--dim)', lineHeight: 1.4 }}>{badgeName(b.days)}</span>
               </div>
             )
@@ -163,6 +164,16 @@ export function ProfileScreen({ profile, season, onChange, onAdmin }: { profile:
             <select className="select" style={{ fontSize: 16 }} value={profile.country} onChange={(e) => changeCountry(e.target.value)}>
               {COUNTRIES.map((c) => <option key={c} value={c}>{countryName(c)}</option>)}
             </select></label>
+        </div>
+        <div className="row between" style={{ alignItems: 'center' }}>
+          <span className="label">{t('Aparência')}</span>
+          <div className="row gap8">
+            {(['dark', 'light'] as Theme[]).map((th) => (
+              <button key={th} className={'chip' + (theme === th ? ' on' : '')} onClick={() => { setTheme(th); setTh(th) }}>
+                {t(th === 'dark' ? 'Escuro' : 'Claro')}
+              </button>
+            ))}
+          </div>
         </div>
         <label className="field"><span className="label">{t('Nome')}</span>
           <input className="input" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} onBlur={saveName} /></label>

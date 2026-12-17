@@ -5,7 +5,7 @@ import { t, locale } from '../lib/i18n'
 
 const KINDS = ['TREINO', 'JANTAR', 'ENCONTRO', 'VIAGEM'] as const
 export const SPONSOR_MIN = 8
-type Ev = { id: number; host_id: string; kind: string; title: string; starts_at: string; place: string; description: string; sponsored: boolean; profiles: { full_name: string }; event_rsvps: { user_id: string; profiles: { full_name: string } }[] }
+type Ev = { id: number; host_id: string; kind: string; title: string; starts_at: string; place: string; description: string; sponsored: boolean; approved: boolean; profiles: { full_name: string }; event_rsvps: { user_id: string; profiles: { full_name: string } }[] }
 
 function when(iso: string) {
   const d = new Date(iso)
@@ -40,6 +40,19 @@ export function Events({ profile }: { profile: Profile }) {
     setOpen(null); await load()
   }
 
+  async function approve(e: Ev) {
+    const { error } = await supabase.from('events').update({ approved: true }).eq('id', e.id)
+    if (error) return toast(errMsg(error))
+    toast(t('Evento aprovado')); setOpen(null); await load()
+  }
+
+  async function reject(e: Ev) {
+    if (!confirm(t('Recusar e apagar este evento?'))) return
+    const { error } = await supabase.from('events').delete().eq('id', e.id)
+    if (error) return toast(errMsg(error))
+    toast(t('Evento recusado')); setOpen(null); await load()
+  }
+
   async function remove(e: Ev) {
     if (!confirm(t('Cancelar este evento?'))) return
     const { error } = await supabase.from('events').delete().eq('id', e.id)
@@ -51,7 +64,21 @@ export function Events({ profile }: { profile: Profile }) {
     <div className="pad stack gap24 fade">
       <div className="row between"><h2 className="h2">{t('Eventos')}</h2><button className="link" onClick={() => setCreating(true)}>{t('+ Criar')}</button></div>
       <p className="p">{t('Treinos, jantares, encontros e viagens criados pelos membros. Com {n} confirmados, vira Krone Sponsored: a marca entra com kit e apoio.', { n: SPONSOR_MIN })}</p>
-      {!list ? <Loading /> : list.length === 0 ? <p className="p" style={{ color: 'var(--silver)' }}>{t('Nenhum evento marcado. Crie o primeiro.')}</p> : list.map((e) => {
+      {!list ? <Loading /> : list.length === 0 ? <p className="p" style={{ color: 'var(--silver)' }}>{t('Nenhum evento marcado. Crie o primeiro.')}</p> : [...list].sort((a, b) => Number(a.approved ?? true) - Number(b.approved ?? true)).map((e) => {
+        const pending = e.approved === false
+        if (pending) return (
+          <article key={e.id} className="stack gap8 box">
+            <span className="label">{t('Aguardando aprovação')} · {t(e.kind)} · {when(e.starts_at)}</span>
+            <button onClick={() => setOpen(e)} style={{ background: 'none', border: 'none', padding: 0, textAlign: 'left', color: 'var(--silver)', fontSize: 20, fontWeight: 300 }}>{e.title}</button>
+            <span className="p" style={{ fontSize: 12 }}>{e.place} · {t('por {n}', { n: e.host_id === profile.id ? t('você') : e.profiles.full_name })}</span>
+            {profile.is_admin ? (
+              <div className="row gap12" style={{ paddingTop: 4 }}>
+                <button className="btn sm" onClick={() => approve(e)}>{t('Aprovar')}</button>
+                <button className="btn sm ghost" onClick={() => reject(e)}>{t('Recusar')}</button>
+              </div>
+            ) : <p className="p" style={{ fontSize: 12 }}>{t('Só você vê este evento. Ele aparece para todos assim que a Krone aprovar.')}</p>}
+          </article>
+        )
         const going = e.event_rsvps.some((r) => r.user_id === profile.id)
         const sponsored = e.sponsored || e.event_rsvps.length >= SPONSOR_MIN
         return (
@@ -76,7 +103,8 @@ export function Events({ profile }: { profile: Profile }) {
           <div className="stack gap8"><span className="label">{t('Confirmados ({n})', { n: open.event_rsvps.length })}</span>
             <p className="p">{open.event_rsvps.map((r) => r.profiles.full_name).join(', ') || t('Ninguém ainda.')}</p></div>
           <a className="link muted" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(open.place)}`} target="_blank" rel="noreferrer">{t('Ver no mapa')}</a>
-          {profile.is_admin && <button className="btn ghost" onClick={() => sponsor(open)}>{open.sponsored ? t('Remover patrocínio') : t('Marcar como Krone Sponsored')}</button>}
+          {profile.is_admin && open.approved === false && <button className="btn" onClick={() => approve(open)}>{t('Aprovar')}</button>}
+          {profile.is_admin && open.approved !== false && <button className="btn ghost" onClick={() => sponsor(open)}>{open.sponsored ? t('Remover patrocínio') : t('Marcar como Krone Sponsored')}</button>}
           {(open.host_id === profile.id || profile.is_admin) && <button className="btn ghost" onClick={() => remove(open)}>{t('Cancelar evento')}</button>}
         </Sheet>
       )}
@@ -98,10 +126,10 @@ function CreateEvent({ profile, onClose }: { profile: Profile; onClose: (ok: boo
     const starts = new Date(`${date}T${time}:00`)
     if (starts.getTime() < Date.now()) return setErr(t('Escolha uma data no futuro.'))
     setBusy(true); setErr('')
-    const { error } = await supabase.from('events').insert({ host_id: profile.id, kind, title: title.trim(), starts_at: starts.toISOString(), place: place.trim(), description: desc.trim() })
+    const { error } = await supabase.from('events').insert({ host_id: profile.id, approved: profile.is_admin, kind, title: title.trim(), starts_at: starts.toISOString(), place: place.trim(), description: desc.trim() })
     setBusy(false)
     if (error) return setErr(errMsg(error))
-    toast(t('Evento criado')); onClose(true)
+    toast(profile.is_admin ? t('Evento criado') : t('Evento enviado para aprovação')); onClose(true)
   }
   return (
     <Sheet title={t('Novo evento')} onClose={() => onClose(false)}>
@@ -116,6 +144,7 @@ function CreateEvent({ profile, onClose }: { profile: Profile; onClose: (ok: boo
       <label className="field"><span className="label">{t('Local')}</span><input className="input" maxLength={120} value={place} onChange={(e) => setPlace(e.target.value)} placeholder={t('Ex.: Parque Ibirapuera, portão 3')} /></label>
       <label className="field"><span className="label">{t('Detalhes (opcional)')}</span><textarea className="textarea" rows={2} maxLength={1000} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder={t('O que levar, ritmo, valor…')} /></label>
       {err && <p className="error" role="alert">{err}</p>}
+      {!profile.is_admin && <p className="p" style={{ fontSize: 12 }}>{t('A Krone revisa cada evento antes de ele aparecer para o club.')}</p>}
       <button className="btn" disabled={!ok || busy} onClick={save}>{busy ? t('Criando') : t('Criar evento')}</button>
     </Sheet>
   )

@@ -11,7 +11,7 @@ export function Admin({ season, onBack, onSeason }: { season: Season | null; onB
   const [open, setOpen] = useState<string | null>(null)
   const [q, setQ] = useState('')
   const [s, setS] = useState({ name: season?.name ?? 'Season 01', starts_on: season?.starts_on ?? '', ends_on: season?.ends_on ?? '', prize: season?.prize ?? '', perk_label: season?.perk_label ?? '', perk_code: season?.perk_code ?? '', perk_url: season?.perk_url ?? 'https://kronemgf.com' })
-  const [stats, setStats] = useState({ checkinsToday: 0, posts: 0, events: 0 })
+  const [stats, setStats] = useState({ checkinsToday: 0, posts: 0, events: 0, pending: 0 })
 
   useEffect(() => {
     void supabase.from('profiles').select('id, member_number, full_name, avatar_url, created_at, applications(age, purpose, business, revenue_goal, sacrifice)').eq('onboarded', true).order('member_number', { ascending: false })
@@ -21,7 +21,8 @@ export function Admin({ season, onBack, onSeason }: { season: Season | null; onB
       supabase.from('checkins').select('id', { count: 'exact', head: true }).eq('day', today),
       supabase.from('posts').select('id', { count: 'exact', head: true }),
       supabase.from('events').select('id', { count: 'exact', head: true }),
-    ]).then(([a, b, c]) => setStats({ checkinsToday: a.count ?? 0, posts: b.count ?? 0, events: c.count ?? 0 }))
+      supabase.from('events').select('id', { count: 'exact', head: true }).eq('approved', false),
+    ]).then(([a, b, c, d]) => setStats({ checkinsToday: a.count ?? 0, posts: b.count ?? 0, events: c.count ?? 0, pending: d.count ?? 0 }))
   }, [])
 
   async function saveSeason() {
@@ -63,6 +64,7 @@ export function Admin({ season, onBack, onSeason }: { season: Season | null; onB
           <div key={l as string} className="stack gap4"><span className="num">{v}</span><span className="tiny" style={{ letterSpacing: 1 }}>{l}</span></div>
         ))}
       </div>
+      {stats.pending > 0 && <div className="box stack gap8"><span className="label">{stats.pending === 1 ? '1 evento aguardando aprovação' : `${stats.pending} eventos aguardando aprovação`}</span><p className="p">Abra a aba Eventos para aprovar ou recusar.</p></div>}
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'membros'} className={tab === 'membros' ? 'on' : ''} onClick={() => setTab('membros')}>MEMBROS</button>
         <button role="tab" aria-selected={tab === 'season'} className={tab === 'season' ? 'on' : ''} onClick={() => setTab('season')}>SEASON</button>

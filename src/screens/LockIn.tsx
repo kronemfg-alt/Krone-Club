@@ -156,7 +156,7 @@ export function LockIn({ profile, season, onOpenProfile }: { profile: Profile; s
           {Array.from({ length: 14 }, (_, i) => {
             const d = new Date(Date.parse(today + 'T12:00:00Z') - (13 - i) * 86400000).toISOString().slice(0, 10)
             const c = recent.find((x) => x.day === d)
-            return <span key={d} title={d} style={{ width: 16, height: 16, borderRadius: '50%', border: '1px solid ' + (c ? 'var(--silver)' : '#2a2a2a'), background: c && !c.is_joker ? 'var(--silver)' : 'transparent' }} />
+            return <span key={d} title={d} style={{ width: 16, height: 16, borderRadius: '50%', border: '1px solid ' + (c ? 'var(--silver)' : 'var(--line2)'), background: c && !c.is_joker ? 'var(--silver)' : 'transparent' }} />
           })}
         </div>
         <button className="link muted" style={{ alignSelf: 'flex-start', marginTop: 12 }} onClick={() => { downloadReminder(21); toast(t('Abra o arquivo para criar o lembrete')) }}>{t('Ativar lembrete diário (21h)')}</button>

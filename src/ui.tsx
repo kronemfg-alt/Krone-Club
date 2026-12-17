@@ -12,7 +12,7 @@ export function Avatar({ name, url, size = 36 }: { name: string; url?: string | 
 
 export function Check({ size = 10 }: { size?: number }) {
   return (
-    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#000" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" style={{ stroke: 'var(--ink)' }} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
       <path d="M4 12l5 5L20 6" />
     </svg>
   )

@@ -144,7 +144,7 @@ export function Onboarding({ signedIn, onDone }: { signedIn: boolean; onDone: (p
         {showBack ? <button className="icon-btn" style={{ marginLeft: -12 }} onClick={back} aria-label={t('Voltar')}><BackIcon /></button> : <span style={{ color: 'var(--silver)' }}><KroneMark size={34} /></span>}
         {stage === 'welcome' ? <button className="link muted" onClick={() => setStage('lang')}>{LANGS.find((x) => x.code === lang())?.name}</button> : <span className="label">{idx >= 0 ? `0${idx + 1} / 05` : ''}</span>}
       </div>
-      <div className="track" style={{ marginTop: 12, background: stepPct ? '#222' : 'transparent' }}><div style={{ width: stepPct + '%' }} /></div>
+      <div className="track" style={{ marginTop: 12, background: stepPct ? 'var(--track)' : 'transparent' }}><div style={{ width: stepPct + '%' }} /></div>
 
       <div className="scroll center gap28" style={{ padding: '32px 0' }} key={stage}>
         {stage === 'lang' && (
@@ -207,7 +207,7 @@ export function Onboarding({ signedIn, onDone }: { signedIn: boolean; onDone: (p
               <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={enter} placeholder={t('voce@email.com')} autoComplete="email" autoFocus /></label>
             {!loginOnly && (
               <label className="row gap12" style={{ alignItems: 'flex-start', fontSize: 12, fontWeight: 300, lineHeight: 1.6, color: 'var(--muted)' }}>
-                <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ marginTop: 3, accentColor: '#c8c8c8', width: 16, height: 16, flex: 'none' }} />
+                <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ marginTop: 3, accentColor: 'var(--silver)', width: 16, height: 16, flex: 'none' }} />
                 <span>{t('Concordo com a')} <button type="button" onClick={() => setShowPrivacy(true)} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--silver)', textDecoration: 'underline', fontSize: 12 }}>{t('política de privacidade')}</button> {t('e com o uso das minhas respostas para análise do perfil.')}</span>
               </label>
             )}

@@ -25,7 +25,7 @@ export function Ranking({ profile, season }: { profile: Profile; season: Season 
         {rows.map((r) => {
           const me = r.user_id === profile.id
           return (
-            <div key={r.user_id} className="row gap16" style={{ minHeight: 60, padding: '0 12px', borderBottom: '1px solid var(--line)', background: me ? '#111' : 'transparent' }}>
+            <div key={r.user_id} className="row gap16" style={{ minHeight: 60, padding: '0 12px', borderBottom: '1px solid var(--line)', background: me ? 'var(--hi)' : 'transparent' }}>
               <span className="light muted" style={{ width: 22, fontSize: 12 }}>{String(r.rank).padStart(2, '0')}</span>
               <Avatar name={r.full_name} url={r.avatar_url} size={32} />
               <span className="grow stack gap4"><span style={{ fontSize: 14, fontWeight: me ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{me ? t('Você') : r.full_name}</span><span className="tiny" style={{ letterSpacing: 1 }}>{plural(r.streak, '{n} dia de streak', '{n} dias de streak')}</span></span>
