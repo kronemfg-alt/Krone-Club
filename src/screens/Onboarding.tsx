@@ -6,6 +6,16 @@ import { Privacy } from './Privacy'
 
 export type Answers = { name: string; age: string; country: string; instagram: string; purpose: string; business: string; rev: string; sacrifice: string }
 const KEY = 'krone_answers'
+// motivo da recusa → pergunta para revisar e dica
+const FIX: Record<string, [Stage, string]> = {
+  nome: ['s1', 'Confira seu nome completo.'],
+  idade: ['s1', 'Confira sua idade.'],
+  instagram: ['s1', 'Confira seu Instagram.'],
+  proposito: ['s2', 'Conte com mais clareza qual é o seu propósito.'],
+  negocio: ['s3', 'Conte um pouco sobre o seu negócio. Se ainda não tem, pode dizer que está começando do zero.'],
+  abre_mao: ['s5', 'Diga do que você vai abrir mão nos próximos 90 dias.'],
+  respostas_iguais: ['s2', 'Cada pergunta precisa de uma resposta própria.'],
+}
 const empty: Answers = { name: '', age: '', country: '', instagram: '', purpose: '', business: '', rev: '', sacrifice: '' }
 
 export function loadAnswers(): Answers { try { return { ...empty, ...JSON.parse(localStorage.getItem(KEY) || '{}') } } catch { return empty } }
@@ -28,6 +38,7 @@ export function Onboarding({ signedIn, onDone }: { signedIn: boolean; onDone: (p
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const [why, setWhy] = useState<string | null>(null)
   const [pct, setPct] = useState(0)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [showPrivacy, setShowPrivacy] = useState(false)
@@ -74,7 +85,10 @@ export function Onboarding({ signedIn, onDone }: { signedIn: boolean; onDone: (p
         clearInterval(timer)
         const prof = await saved.current
         if (prof?.onboarded) { localStorage.removeItem(KEY); setProfile(prof); setTimeout(() => setStage('approved'), 500) }
-        else if (prof) setTimeout(() => setStage('rejected'), 500)
+        else if (prof) {
+          const { data: ap } = await supabase.from('applications').select('reason').eq('user_id', prof.id).maybeSingle()
+          setWhy((ap?.reason as string | null) ?? null); setTimeout(() => setStage('rejected'), 500)
+        }
       }
     }, 70)
     return () => clearInterval(timer)
@@ -114,7 +128,7 @@ export function Onboarding({ signedIn, onDone }: { signedIn: boolean; onDone: (p
     if (stage === 'email') return void sendCode()
     if (stage === 'code') return void verify()
     if (stage === 'approved' && profile) return onDone(profile)
-    if (stage === 'rejected') return setStage('s1')
+    if (stage === 'rejected') return setStage(FIX[(why ?? '').split(':')[0]]?.[0] ?? 's1')
   }
   function back() {
     setErr('')
@@ -255,6 +269,7 @@ export function Onboarding({ signedIn, onDone }: { signedIn: boolean; onDone: (p
             <span className="eyebrow">{t('Análise de perfil')}</span>
             <h1 className="h1">{t('Não foi dessa vez.')}</h1>
             <p className="p" style={{ fontSize: 15, color: 'var(--silver)' }}>{t('Infelizmente não pudemos aprovar seu perfil desta vez.')}</p>
+            {why && FIX[why.split(':')[0]] && <p className="p" style={{ color: 'var(--silver)', borderLeft: '1px solid var(--silver)', paddingLeft: 14 }}>{t(FIX[why.split(':')[0]][1])}</p>}
             <p className="p">{t('Responda cada pergunta com calma e de verdade. Não precisa faturar nem ter um negócio, mas precisamos entender quem você é e qual é o seu propósito.')}</p>
           </div>
         )}
