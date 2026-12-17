@@ -1,7 +1,7 @@
 import { t } from '../lib/i18n'
 
 // Edite o e-mail de contato abaixo antes de publicar.
-export const CONTACT_EMAIL = 'privacidade@SEU-DOMINIO.com.br'
+export const CONTACT_EMAIL = 'Instagram @kronemgf'
 
 export function Privacy() {
   const s = { margin: 0, fontSize: 13, fontWeight: 300, lineHeight: 1.7, color: 'var(--muted)' } as const

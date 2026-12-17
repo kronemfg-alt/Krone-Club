@@ -11,7 +11,7 @@ const empty: Answers = { name: '', age: '', country: '', purpose: '', business: 
 export function loadAnswers(): Answers { try { return { ...empty, ...JSON.parse(localStorage.getItem(KEY) || '{}') } } catch { return empty } }
 export function answersComplete(a: Answers) { return a.name.trim().length > 2 && !!a.age && !!a.country && !!a.purpose.trim() && !!a.business.trim() && !!a.rev && !!a.sacrifice.trim() }
 
-type Stage = 'lang' | 'welcome' | 's1' | 's2' | 's3' | 's4' | 's5' | 'email' | 'code' | 'analyzing' | 'approved'
+type Stage = 'lang' | 'welcome' | 's1' | 's2' | 's3' | 's4' | 's5' | 'email' | 'code' | 'analyzing' | 'approved' | 'rejected'
 const QUESTIONS: Stage[] = ['s1', 's2', 's3', 's4', 's5']
 
 // signedIn: já tem sessão (ex.: voltou pelo login mas não terminou a entrada)
@@ -70,7 +70,8 @@ export function Onboarding({ signedIn, onDone }: { signedIn: boolean; onDone: (p
       if (p >= 100) {
         clearInterval(timer)
         const prof = await saved.current
-        if (prof) { localStorage.removeItem(KEY); setProfile(prof); setTimeout(() => setStage('approved'), 500) }
+        if (prof?.onboarded) { localStorage.removeItem(KEY); setProfile(prof); setTimeout(() => setStage('approved'), 500) }
+        else if (prof) setTimeout(() => setStage('rejected'), 500)
       }
     }, 70)
     return () => clearInterval(timer)
@@ -80,7 +81,7 @@ export function Onboarding({ signedIn, onDone }: { signedIn: boolean; onDone: (p
   const idx = QUESTIONS.indexOf(stage)
   const valid: Record<Stage, boolean> = {
     lang: false, welcome: true, s1: a.name.trim().length > 2 && /^\d{1,2}$/.test(a.age.trim()) && !!a.country, s2: !!a.purpose.trim(), s3: !!a.business.trim(), s4: !!a.rev,
-    s5: !!a.sacrifice.trim(), email: /\S+@\S+\.\S+/.test(email) && (loginOnly || consent), code: /^\d{6}$/.test(code), analyzing: false, approved: true,
+    s5: !!a.sacrifice.trim(), email: /\S+@\S+\.\S+/.test(email) && (loginOnly || consent), code: /^\d{6}$/.test(code), analyzing: false, approved: true, rejected: true,
   }
 
   async function sendCode() {
@@ -110,6 +111,7 @@ export function Onboarding({ signedIn, onDone }: { signedIn: boolean; onDone: (p
     if (stage === 'email') return void sendCode()
     if (stage === 'code') return void verify()
     if (stage === 'approved' && profile) return onDone(profile)
+    if (stage === 'rejected') return setStage('s1')
   }
   function back() {
     setErr('')
@@ -121,7 +123,7 @@ export function Onboarding({ signedIn, onDone }: { signedIn: boolean; onDone: (p
   }
   const enter = (e: React.KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); next() } }
 
-  const label = stage === 'welcome' ? t('Solicitar acesso') : stage === 's5' ? (signedIn ? t('Enviar solicitação') : t('Continuar')) : stage === 'email' ? (loginOnly ? t('Receber código') : t('Enviar solicitação')) : stage === 'code' ? (busy ? t('Verificando') : t('Confirmar')) : stage === 'approved' ? t('Entrar no club') : t('Continuar')
+  const label = stage === 'welcome' ? t('Solicitar acesso') : stage === 's5' ? (signedIn ? t('Enviar solicitação') : t('Continuar')) : stage === 'email' ? (loginOnly ? t('Receber código') : t('Enviar solicitação')) : stage === 'code' ? (busy ? t('Verificando') : t('Confirmar')) : stage === 'approved' ? t('Entrar no club') : stage === 'rejected' ? t('Revisar minhas respostas') : t('Continuar')
   const showBack = idx >= 0 || stage === 'email' || stage === 'code'
   const stepPct = idx >= 0 ? (idx + 1) * 20 : stage === 'email' || stage === 'code' ? 100 : 0
   const msg = pct < 25 ? t('Recebemos sua solicitação.') : pct < 55 ? t('Analisando se o seu perfil combina com o Krone Club.') : pct < 85 ? t('Verificando vagas na Season 01.') : t('Finalizando sua análise.')
@@ -237,6 +239,14 @@ export function Onboarding({ signedIn, onDone }: { signedIn: boolean; onDone: (p
             <h1 className="h1">{t('Você está dentro, {n}.', { n: firstName(profile.full_name) })}</h1>
             <MemberCard name={profile.full_name} number={profile.member_number} />
             <p className="p">{t('Seu perfil combina com o que estamos construindo. A partir de agora, o seu progresso é público.')}</p>
+          </div>
+        )}
+        {stage === 'rejected' && (
+          <div className="stack gap28 fade">
+            <span className="eyebrow">{t('Análise de perfil')}</span>
+            <h1 className="h1">{t('Não foi dessa vez.')}</h1>
+            <p className="p" style={{ fontSize: 15, color: 'var(--silver)' }}>{t('Infelizmente não pudemos aprovar seu perfil desta vez.')}</p>
+            <p className="p">{t('Responda cada pergunta com calma e de verdade. Não precisa faturar nem ter um negócio, mas precisamos entender quem você é e qual é o seu propósito.')}</p>
           </div>
         )}
         {err && stage !== 'analyzing' && <p className="error" role="alert">{err}</p>}

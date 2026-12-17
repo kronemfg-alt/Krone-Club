@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase, errMsg, todayBR, daysBetween, type Profile, type Season } from '../lib/supabase'
 import { uploadImage, downloadReminder } from '../lib/media'
-import { Check, Loading, Sheet, Track, toast, KroneMark } from '../ui'
+import { Check, Loading, Sheet, Track, toast, KroneMark, buzz } from '../ui'
 import { BADGES, badgeName } from '../lib/extras'
 import { t, locale } from '../lib/i18n'
 
@@ -66,6 +66,7 @@ export function LockIn({ profile, season, onOpenProfile }: { profile: Profile; s
     try {
       const url = await uploadImage('checkins', profile.id, photo)
       const { data, error } = await supabase.rpc('do_checkin', { p_goals_done: done, p_photo_url: url })
+      if (!error) buzz(30)
       if (error) throw error
       const r = data as { points: number; streak: number }
       setPhoto(null); setPreview(null)
@@ -117,7 +118,7 @@ export function LockIn({ profile, season, onOpenProfile }: { profile: Profile; s
           {profile.goals.map((g, i) => {
             const on = todayC ? todayC.goals_done[i] : done[i]
             return (
-              <button key={i} className="goal item" disabled={!!todayC} aria-pressed={on} onClick={() => setDone((d) => d.map((x, j) => (j === i ? !x : x)))}>
+              <button key={i} className="goal item" disabled={!!todayC} aria-pressed={on} onClick={() => { buzz(); setDone((d) => d.map((x, j) => (j === i ? !x : x))) }}>
                 <span className={'dot' + (on ? ' on' : '')}>{on && <Check />}</span>
                 <span className="grow" style={{ fontSize: 15 }}>{g}</span>
                 <span className="label" style={{ letterSpacing: 1 }}>+10</span>

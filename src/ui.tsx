@@ -60,11 +60,14 @@ export function ToastHost() {
   const [msg, setMsg] = useState<string | null>(null)
   useEffect(() => {
     let tm: number | undefined
-    pushToast = (m) => { setMsg(m); clearTimeout(tm); tm = window.setTimeout(() => setMsg(null), 2800) }
+    pushToast = (m) => { setMsg(m); clearTimeout(tm); tm = window.setTimeout(() => setMsg(null), 2200) }
     return () => clearTimeout(tm)
   }, [])
-  return msg ? <div className="toast fade" role="status">{msg}</div> : null
+  return msg ? <div key={msg} className="toast" role="status" onClick={() => setMsg(null)}>{msg}</div> : null
 }
+
+// Vibraçãozinha de toque (Android; no iPhone o navegador ignora)
+export function buzz(ms = 8) { try { navigator.vibrate?.(ms) } catch { /* sem suporte */ } }
 
 export function Loading() {
   return <div className="center" style={{ alignItems: 'center', padding: 40 }}><div className="spin" aria-label={t('Carregando')} /></div>

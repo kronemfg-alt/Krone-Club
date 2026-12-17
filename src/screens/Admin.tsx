@@ -6,12 +6,22 @@ import { squadName } from './Ranking'
 type Member = { id: string; member_number: number; full_name: string; avatar_url: string | null; created_at: string; applications: { age: number | null; purpose: string; business: string; revenue_goal: string; sacrifice: string } | null }
 
 export function Admin({ season, onBack, onSeason }: { season: Season | null; onBack: () => void; onSeason: () => void }) {
-  const [tab, setTab] = useState<'membros' | 'season'>('membros')
+  const [tab, setTab] = useState<'membros' | 'recusados' | 'season'>('membros')
   const [members, setMembers] = useState<Member[] | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   const [q, setQ] = useState('')
   const [s, setS] = useState({ name: season?.name ?? 'Season 01', starts_on: season?.starts_on ?? '', ends_on: season?.ends_on ?? '', prize: season?.prize ?? '', perk_label: season?.perk_label ?? '', perk_code: season?.perk_code ?? '', perk_url: season?.perk_url ?? 'https://kronemgf.com' })
   const [stats, setStats] = useState({ checkinsToday: 0, posts: 0, events: 0, pending: 0 })
+  type Rejected = { user_id: string; purpose: string; business: string; sacrifice: string; reason: string | null; reviewed_at: string; profiles: { full_name: string } | null }
+  const [rejected, setRejected] = useState<Rejected[]>([])
+  const loadRejected = () => supabase.from('applications').select('user_id, purpose, business, sacrifice, reason, reviewed_at, profiles(full_name)').eq('status', 'rejected').order('reviewed_at', { ascending: false }).limit(30)
+    .then(({ data }) => setRejected((data as unknown as Rejected[]) ?? []))
+  async function approveAnyway(r: Rejected) {
+    if (!confirm(`Aprovar ${r.profiles?.full_name || 'esta pessoa'} mesmo assim?`)) return
+    const { error } = await supabase.rpc('admin_approve', { p_user: r.user_id })
+    if (error) return toast(errMsg(error))
+    toast('Aprovado'); void loadRejected()
+  }
 
   useEffect(() => {
     void supabase.from('profiles').select('id, member_number, full_name, avatar_url, created_at, applications(age, purpose, business, revenue_goal, sacrifice)').eq('onboarded', true).order('member_number', { ascending: false })
@@ -23,6 +33,7 @@ export function Admin({ season, onBack, onSeason }: { season: Season | null; onB
       supabase.from('events').select('id', { count: 'exact', head: true }),
       supabase.from('events').select('id', { count: 'exact', head: true }).eq('approved', false),
     ]).then(([a, b, c, d]) => setStats({ checkinsToday: a.count ?? 0, posts: b.count ?? 0, events: c.count ?? 0, pending: d.count ?? 0 }))
+    void loadRejected()
   }, [])
 
   async function saveSeason() {
@@ -67,6 +78,7 @@ export function Admin({ season, onBack, onSeason }: { season: Season | null; onB
       {stats.pending > 0 && <div className="box stack gap8"><span className="label">{stats.pending === 1 ? '1 evento aguardando aprovação' : `${stats.pending} eventos aguardando aprovação`}</span><p className="p">Abra a aba Eventos para aprovar ou recusar.</p></div>}
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'membros'} className={tab === 'membros' ? 'on' : ''} onClick={() => setTab('membros')}>MEMBROS</button>
+        <button role="tab" aria-selected={tab === 'recusados'} className={tab === 'recusados' ? 'on' : ''} onClick={() => setTab('recusados')}>RECUSADOS{rejected.length ? ` (${rejected.length})` : ''}</button>
         <button role="tab" aria-selected={tab === 'season'} className={tab === 'season' ? 'on' : ''} onClick={() => setTab('season')}>SEASON</button>
       </div>
       {tab === 'membros' && (!shown ? <Loading /> : (
@@ -92,6 +104,20 @@ export function Admin({ season, onBack, onSeason }: { season: Season | null; onB
           ))}
         </div>
       ))}
+      {tab === 'recusados' && (
+        <div className="stack gap24">
+          <p className="p">Quem a análise automática recusou. A pessoa pode revisar as respostas e tentar de novo. Se achar que merece entrar, aprove aqui.</p>
+          {rejected.length === 0 ? <p className="p" style={{ color: 'var(--silver)' }}>Ninguém recusado.</p> : rejected.map((r) => (
+            <div key={r.user_id} className="stack gap12" style={{ paddingBottom: 20, borderBottom: '1px solid var(--line)' }}>
+              <span style={{ fontSize: 15 }}>{r.profiles?.full_name || '—'}</span>
+              {[['Propósito', r.purpose], ['Negócio', r.business], ['Abre mão de', r.sacrifice]].map(([l, v]) => (
+                <div key={l} className="stack gap4"><span className="label">{l}</span><p className="body" style={{ fontSize: 13 }}>{v || '—'}</p></div>
+              ))}
+              <button className="btn sm ghost" style={{ alignSelf: 'flex-start' }} onClick={() => approveAnyway(r)}>Aprovar mesmo assim</button>
+            </div>
+          ))}
+        </div>
+      )}
       {tab === 'season' && (
         <div className="stack gap24">
           <label className="field"><span className="label">Nome</span><input className="input" value={s.name} onChange={(e) => setS({ ...s, name: e.target.value })} /></label>
