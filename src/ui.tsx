@@ -86,3 +86,9 @@ export function KroneMark({ size = 120, draw = false }: { size?: number; draw?: 
     </svg>
   )
 }
+
+// @ do Instagram que abre o perfil da pessoa
+export function IgLink({ h, size = 12 }: { h: string | null | undefined; size?: number }) {
+  if (!h) return null
+  return <a className="ig" style={{ fontSize: size }} href={`https://instagram.com/${h}`} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>@{h}</a>
+}

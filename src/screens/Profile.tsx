@@ -9,11 +9,13 @@ import { squadName } from './Ranking'
 import { t, LANGS, COUNTRIES, countryName, setLang, type Lang } from '../lib/i18n'
 import { BADGES, bestStreak, topBadge, badgeName, isStandalone, getTheme, setTheme, type Theme } from '../lib/extras'
 import { InstallSheet } from './Install'
+import { cleanIg } from './Onboarding'
 
 export function ProfileScreen({ profile, season, onChange, onAdmin }: { profile: Profile; season: Season | null; onChange: (p: Profile) => void; onAdmin: () => void }) {
   const [editGoals, setEditGoals] = useState(false)
   const [privacy, setPrivacy] = useState(false)
   const [name, setName] = useState(profile.full_name)
+  const [ig, setIg] = useState(profile.instagram ?? '')
   const [busy, setBusy] = useState(false)
   const [stats, setStats] = useState<{ points: number; streak: number; rank: number | null }>({ points: 0, streak: 0, rank: null })
   const [best, setBest] = useState(0)
@@ -53,6 +55,14 @@ export function ProfileScreen({ profile, season, onChange, onAdmin }: { profile:
       onChange(data as Profile); toast(t('Foto atualizada'))
     } catch (err) { toast(errMsg(err)) }
     setBusy(false)
+  }
+
+  async function saveIg() {
+    const v = cleanIg(ig)
+    if (v === (profile.instagram ?? '')) return
+    const { data, error } = await supabase.rpc('set_my_instagram', { p_instagram: v })
+    if (error) return toast(errMsg(error))
+    setIg((data as string | null) ?? ''); onChange({ ...profile, instagram: data as string | null }); toast(t('Instagram atualizado'))
   }
 
   async function saveName() {
@@ -177,6 +187,12 @@ export function ProfileScreen({ profile, season, onChange, onAdmin }: { profile:
         </div>
         <label className="field"><span className="label">{t('Nome')}</span>
           <input className="input" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} onBlur={saveName} /></label>
+        <label className="field"><span className="label">Instagram</span>
+          <div className="row ig-field" style={{ alignItems: 'baseline', gap: 2 }}>
+            <span style={{ color: 'var(--muted)' }}>@</span>
+            <input className="input grow" value={ig} maxLength={80} placeholder={t('seuperfil')} autoCapitalize="none" autoCorrect="off" spellCheck={false} onChange={(e) => setIg(e.target.value.replace(/\s/g, ''))} onBlur={saveIg} />
+          </div>
+          <span className="tiny" style={{ letterSpacing: 1, textTransform: 'none' }}>{t('Os membros veem seu @ para saber quem é você antes de um evento.')}</span></label>
       </section>
 
       <section className="stack" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>

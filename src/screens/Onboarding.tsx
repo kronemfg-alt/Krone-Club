@@ -4,12 +4,15 @@ import { t, lang, setLang, hasChosenLang, LANGS, COUNTRIES, countryName, DEFAULT
 import { BackIcon, Sheet, KroneMark } from '../ui'
 import { Privacy } from './Privacy'
 
-export type Answers = { name: string; age: string; country: string; purpose: string; business: string; rev: string; sacrifice: string }
+export type Answers = { name: string; age: string; country: string; instagram: string; purpose: string; business: string; rev: string; sacrifice: string }
 const KEY = 'krone_answers'
-const empty: Answers = { name: '', age: '', country: '', purpose: '', business: '', rev: '', sacrifice: '' }
+const empty: Answers = { name: '', age: '', country: '', instagram: '', purpose: '', business: '', rev: '', sacrifice: '' }
 
 export function loadAnswers(): Answers { try { return { ...empty, ...JSON.parse(localStorage.getItem(KEY) || '{}') } } catch { return empty } }
-export function answersComplete(a: Answers) { return a.name.trim().length > 2 && !!a.age && !!a.country && !!a.purpose.trim() && !!a.business.trim() && !!a.rev && !!a.sacrifice.trim() }
+// "@Fulano", "fulano" ou "instagram.com/fulano/?hl=pt" viram "fulano"
+export const cleanIg = (h: string) => h.trim().replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, '').replace(/^@+/, '').replace(/[/?#].*$/, '').toLowerCase()
+export const igOk = (h: string) => /^[a-z0-9._]{1,30}$/.test(cleanIg(h))
+export function answersComplete(a: Answers) { return a.name.trim().length > 2 && !!a.age && !!a.country && igOk(a.instagram) && !!a.purpose.trim() && !!a.business.trim() && !!a.rev && !!a.sacrifice.trim() }
 
 type Stage = 'lang' | 'welcome' | 's1' | 's2' | 's3' | 's4' | 's5' | 'email' | 'code' | 'analyzing' | 'approved' | 'rejected'
 const QUESTIONS: Stage[] = ['s1', 's2', 's3', 's4', 's5']
@@ -58,7 +61,7 @@ export function Onboarding({ signedIn, onDone }: { signedIn: boolean; onDone: (p
       const { data, error } = await supabase.rpc('complete_onboarding', {
         p_full_name: a.name, p_age: parseInt(a.age, 10) || null, p_purpose: a.purpose, p_business: a.business,
         p_revenue_goal: a.rev, p_sacrifice: a.sacrifice, p_referral: ref,
-        p_country: a.country, p_language: lang(), p_timezone: myTimezone(),
+        p_country: a.country, p_language: lang(), p_timezone: myTimezone(), p_instagram: cleanIg(a.instagram),
       })
       if (error) { setErr(errMsg(error)); return null }
       return data as Profile
@@ -80,7 +83,7 @@ export function Onboarding({ signedIn, onDone }: { signedIn: boolean; onDone: (p
 
   const idx = QUESTIONS.indexOf(stage)
   const valid: Record<Stage, boolean> = {
-    lang: false, welcome: true, s1: a.name.trim().length > 2 && /^\d{1,2}$/.test(a.age.trim()) && !!a.country, s2: !!a.purpose.trim(), s3: !!a.business.trim(), s4: !!a.rev,
+    lang: false, welcome: true, s1: a.name.trim().length > 2 && /^\d{1,2}$/.test(a.age.trim()) && !!a.country && igOk(a.instagram), s2: !!a.purpose.trim(), s3: !!a.business.trim(), s4: !!a.rev,
     s5: !!a.sacrifice.trim(), email: /\S+@\S+\.\S+/.test(email) && (loginOnly || consent), code: /^\d{6}$/.test(code), analyzing: false, approved: true, rejected: true,
   }
 
@@ -183,6 +186,12 @@ export function Onboarding({ signedIn, onDone }: { signedIn: boolean; onDone: (p
                   {COUNTRIES.map((c) => <option key={c} value={c}>{countryName(c)}</option>)}
                 </select></label>
             </div>
+            <label className="field"><span className="label">Instagram</span>
+              <div className="row ig-field" style={{ alignItems: 'baseline', gap: 2 }}>
+                <span style={{ fontSize: 20, fontWeight: 300, color: 'var(--muted)' }}>@</span>
+                <input className="input grow" style={{ fontSize: 20 }} value={a.instagram} onBlur={() => setA((x) => ({ ...x, instagram: igOk(x.instagram) ? cleanIg(x.instagram) : x.instagram }))} onChange={(e) => setA((x) => ({ ...x, instagram: e.target.value.replace(/\s/g, '') }))} onKeyDown={enter} placeholder={t('seuperfil')} autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={80} />
+              </div></label>
+            {a.instagram.trim() && !igOk(a.instagram) && <p className="error" style={{ marginTop: -16 }}>{t('Use só letras, números, ponto e _.')}</p>}
           </div>
         )}
         {stage === 's2' && <Question title={t('Qual é o seu propósito?')} hint={t('O que te tira da cama todo dia. Sem frase pronta.')} value={a.purpose} onChange={set('purpose')} />}

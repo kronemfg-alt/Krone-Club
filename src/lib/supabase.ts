@@ -13,6 +13,7 @@ export type Profile = {
   member_number: number
   full_name: string
   avatar_url: string | null
+  instagram?: string | null
   goals: string[]
   season_goal: string
   referral_code: string
@@ -29,6 +30,7 @@ export type Season = { id: number; name: string; starts_on: string; ends_on: str
 const messages: Record<string, string> = {
   not_authenticated: 'Sua sessão expirou. Entre de novo.',
   invalid_name: 'Escreva seu nome completo.',
+  invalid_instagram: 'Instagram inválido. Use só letras, números, ponto e _.',
   need_three_goals: 'Defina as 3 metas.',
   no_active_season: 'Nenhuma season ativa agora.',
   photo_required: 'O check-in precisa de uma foto.',

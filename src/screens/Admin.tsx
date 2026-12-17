@@ -3,7 +3,7 @@ import { supabase, errMsg, memberNo, type Season } from '../lib/supabase'
 import { Avatar, BackIcon, Loading, toast } from '../ui'
 import { squadName } from './Ranking'
 
-type Member = { id: string; member_number: number; full_name: string; avatar_url: string | null; created_at: string; applications: { age: number | null; purpose: string; business: string; revenue_goal: string; sacrifice: string } | null }
+type Member = { id: string; member_number: number; full_name: string; avatar_url: string | null; created_at: string; applications: { instagram: string | null; age: number | null; purpose: string; business: string; revenue_goal: string; sacrifice: string } | null }
 
 export function Admin({ season, onBack, onSeason }: { season: Season | null; onBack: () => void; onSeason: () => void }) {
   const [tab, setTab] = useState<'membros' | 'recusados' | 'season'>('membros')
@@ -12,9 +12,9 @@ export function Admin({ season, onBack, onSeason }: { season: Season | null; onB
   const [q, setQ] = useState('')
   const [s, setS] = useState({ name: season?.name ?? 'Season 01', starts_on: season?.starts_on ?? '', ends_on: season?.ends_on ?? '', prize: season?.prize ?? '', perk_label: season?.perk_label ?? '', perk_code: season?.perk_code ?? '', perk_url: season?.perk_url ?? 'https://kronemgf.com' })
   const [stats, setStats] = useState({ checkinsToday: 0, posts: 0, events: 0, pending: 0 })
-  type Rejected = { user_id: string; purpose: string; business: string; sacrifice: string; reason: string | null; reviewed_at: string; profiles: { full_name: string } | null }
+  type Rejected = { user_id: string; instagram: string | null; purpose: string; business: string; sacrifice: string; reason: string | null; reviewed_at: string; profiles: { full_name: string } | null }
   const [rejected, setRejected] = useState<Rejected[]>([])
-  const loadRejected = () => supabase.from('applications').select('user_id, purpose, business, sacrifice, reason, reviewed_at, profiles(full_name)').eq('status', 'rejected').order('reviewed_at', { ascending: false }).limit(30)
+  const loadRejected = () => supabase.from('applications').select('user_id, instagram, purpose, business, sacrifice, reason, reviewed_at, profiles(full_name)').eq('status', 'rejected').order('reviewed_at', { ascending: false }).limit(30)
     .then(({ data }) => setRejected((data as unknown as Rejected[]) ?? []))
   async function approveAnyway(r: Rejected) {
     if (!confirm(`Aprovar ${r.profiles?.full_name || 'esta pessoa'} mesmo assim?`)) return
@@ -24,7 +24,7 @@ export function Admin({ season, onBack, onSeason }: { season: Season | null; onB
   }
 
   useEffect(() => {
-    void supabase.from('profiles').select('id, member_number, full_name, avatar_url, created_at, applications(age, purpose, business, revenue_goal, sacrifice)').eq('onboarded', true).order('member_number', { ascending: false })
+    void supabase.from('profiles').select('id, member_number, full_name, avatar_url, created_at, applications(instagram, age, purpose, business, revenue_goal, sacrifice)').eq('onboarded', true).order('member_number', { ascending: false })
       .then(({ data }) => setMembers((data as unknown as Member[]) ?? []))
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
     void Promise.all([
@@ -59,8 +59,8 @@ export function Admin({ season, onBack, onSeason }: { season: Season | null; onB
   function exportCsv() {
     if (!members) return
     const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
-    const rows = [['membro', 'nome', 'idade', 'proposito', 'negocio', 'meta_faturamento', 'abre_mao', 'entrou_em'],
-      ...members.map((m) => [m.member_number, m.full_name, m.applications?.age, m.applications?.purpose, m.applications?.business, m.applications?.revenue_goal, m.applications?.sacrifice, m.created_at.slice(0, 10)])]
+    const rows = [['membro', 'nome', 'instagram', 'idade', 'proposito', 'negocio', 'meta_faturamento', 'abre_mao', 'entrou_em'],
+      ...members.map((m) => [m.member_number, m.full_name, m.applications?.instagram ? '@' + m.applications.instagram : '', m.applications?.age, m.applications?.purpose, m.applications?.business, m.applications?.revenue_goal, m.applications?.sacrifice, m.created_at.slice(0, 10)])]
     const url = URL.createObjectURL(new Blob(['﻿' + rows.map((r) => r.map(esc).join(',')).join('\n')], { type: 'text/csv' }))
     const a = document.createElement('a'); a.href = url; a.download = 'krone-membros.csv'; a.click()
   }
@@ -95,6 +95,7 @@ export function Admin({ season, onBack, onSeason }: { season: Season | null; onB
               </button>
               {open === m.id && m.applications && (
                 <div className="stack gap12" style={{ paddingBottom: 20 }}>
+                  <Ig h={m.applications.instagram} />
                   {[['Propósito', m.applications.purpose], ['Negócio', m.applications.business], ['Meta de faturamento', m.applications.revenue_goal], ['Abre mão de', m.applications.sacrifice]].map(([l, v]) => (
                     <div key={l} className="stack gap4"><span className="label">{l}</span><p className="body" style={{ fontSize: 13 }}>{v}</p></div>
                   ))}
@@ -110,6 +111,7 @@ export function Admin({ season, onBack, onSeason }: { season: Season | null; onB
           {rejected.length === 0 ? <p className="p" style={{ color: 'var(--silver)' }}>Ninguém recusado.</p> : rejected.map((r) => (
             <div key={r.user_id} className="stack gap12" style={{ paddingBottom: 20, borderBottom: '1px solid var(--line)' }}>
               <span style={{ fontSize: 15 }}>{r.profiles?.full_name || '—'}</span>
+              <Ig h={r.instagram} />
               {[['Propósito', r.purpose], ['Negócio', r.business], ['Abre mão de', r.sacrifice]].map(([l, v]) => (
                 <div key={l} className="stack gap4"><span className="label">{l}</span><p className="body" style={{ fontSize: 13 }}>{v || '—'}</p></div>
               ))}
@@ -140,4 +142,9 @@ export function Admin({ season, onBack, onSeason }: { season: Season | null; onB
       )}
     </div>
   )
+}
+
+function Ig({ h }: { h: string | null | undefined }) {
+  if (!h) return <span className="tiny" style={{ letterSpacing: 1 }}>Instagram não informado</span>
+  return <a className="link" style={{ alignSelf: 'flex-start', padding: 0, minHeight: 0, textTransform: 'none', letterSpacing: 1, fontSize: 13 }} href={`https://instagram.com/${h}`} target="_blank" rel="noopener noreferrer">@{h} ↗</a>
 }

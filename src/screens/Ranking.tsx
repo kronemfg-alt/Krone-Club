@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase, type Profile, type Season } from '../lib/supabase'
-import { Avatar, Loading, Track } from '../ui'
+import { Avatar, Loading, Track, IgLink } from '../ui'
 import { t, plural } from '../lib/i18n'
 
 type Row = { user_id: string; full_name: string; avatar_url: string | null; member_number: number; points: number; streak: number; rank: number }
@@ -44,7 +44,13 @@ export function squadName(n: number) { return `Squad ${String(n).padStart(2, '0'
 export function Squad({ profile }: { profile: Profile }) {
   const [rows, setRows] = useState<Sq[] | null>(null)
   const [view, setView] = useState<Sq | null>(null)
-  useEffect(() => { void supabase.rpc('my_squad').then(({ data }) => setRows((data as Sq[]) ?? [])) }, [])
+  const [ig, setIg] = useState<Record<string, string | null>>({})
+  useEffect(() => {
+    void supabase.rpc('my_squad').then(async ({ data }) => {
+      const r = (data as Sq[]) ?? []; setRows(r)
+      if (r.length) { const { data: ps } = await supabase.from('profiles').select('id, instagram').in('id', r.map((x) => x.user_id)); setIg(Object.fromEntries((ps ?? []).map((p) => [p.id, p.instagram]))) }
+    })
+  }, [])
   if (!rows) return <Loading />
   const sq = rows[0]?.squad ?? 1
   const rate = rows.length ? Math.round(rows.reduce((a, r) => a + r.week_rate, 0) / rows.length) : 0
@@ -63,7 +69,7 @@ export function Squad({ profile }: { profile: Profile }) {
       <div className="stack">
         {rows.length < 2 && <p className="p" style={{ paddingBottom: 16 }}>{t('Seu squad está se formando. Os próximos membros entram aqui com você.')}</p>}
         {rows.map((m) => (
-          <button key={m.user_id} className="item goal" onClick={() => m.photo_today && setView(m)} disabled={!m.photo_today} aria-label={m.photo_today ? t('Ver check-in de {n}', { n: m.full_name }) : undefined}>
+          <button key={m.user_id} className="item goal" onClick={() => setView(m)} aria-label={t('Ver check-in de {n}', { n: m.full_name })}>
             <Avatar name={m.full_name} url={m.avatar_url} size={40} />
             <span className="grow stack gap4"><span style={{ fontSize: 14 }}>{m.user_id === profile.id ? t('Você') : m.full_name}</span><span className="p" style={{ fontSize: 12 }}>{m.checked_today ? t('{g}/3 metas hoje · {s}', { g: m.goals_today, s: plural(m.streak, '{n} dia', '{n} dias') }) : t('Sem check-in hoje · {s}', { s: plural(m.streak, '{n} dia', '{n} dias') })}</span></span>
             {m.photo_today ? <img className="thumb" src={m.photo_today} alt="" /> : <span className="tiny">{t('Pendente')}</span>}
@@ -73,8 +79,8 @@ export function Squad({ profile }: { profile: Profile }) {
       {view && (
         <div className="sheet-bg" onClick={() => setView(null)} role="dialog" aria-label={t('Check-in de {n}', { n: view.full_name })}>
           <div className="sheet fade">
-            <span className="label">{t('{n} · hoje', { n: view.full_name })}</span>
-            <img className="photo" src={view.photo_today!} alt={t('Check-in de {n}', { n: view.full_name })} />
+            <div className="row between gap12"><span className="label">{t('{n} · hoje', { n: view.full_name })}</span><IgLink h={ig[view.user_id]} size={13} /></div>
+            {view.photo_today ? <img className="photo" src={view.photo_today} alt={t('Check-in de {n}', { n: view.full_name })} /> : <p className="p">{t('Sem check-in hoje · {s}', { s: plural(view.streak, '{n} dia', '{n} dias') })}</p>}
             <button className="btn ghost" onClick={() => setView(null)}>{t('Fechar')}</button>
           </div>
         </div>

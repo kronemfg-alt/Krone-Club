@@ -10,9 +10,9 @@ export function Privacy() {
     <div className="stack gap8">
       <p style={s}>{t('O Krone Club é operado pela Krone. Esta política explica quais dados coletamos e por quê, conforme a Lei Geral de Proteção de Dados (LGPD).')}</p>
       <h3 style={h}>{t('O QUE COLETAMOS')}</h3>
-      <p style={s}>{t('Nome, idade, país, e-mail, suas respostas da entrada (propósito, negócio, meta de faturamento e compromisso), suas metas, check-ins com foto, posts, comentários e eventos.')}</p>
+      <p style={s}>{t('Nome, Instagram, idade, país, e-mail, suas respostas da entrada (propósito, negócio, meta de faturamento e compromisso), suas metas, check-ins com foto, posts, comentários e eventos.')}</p>
       <h3 style={h}>{t('QUEM VÊ')}</h3>
-      <p style={s}>{t('Nome, foto de perfil, pontos, streak, fotos de check-in, posts e eventos ficam visíveis para os membros do club. As respostas da entrada e o seu e-mail só são vistos por você e pela equipe Krone.')}</p>
+      <p style={s}>{t('Nome, Instagram, foto de perfil, pontos, streak, fotos de check-in, posts e eventos ficam visíveis para os membros do club. As respostas da entrada e o seu e-mail só são vistos por você e pela equipe Krone.')}</p>
       <h3 style={h}>{t('PARA QUE USAMOS')}</h3>
       <p style={s}>{t('Para montar os squads, o ranking e a premiação da season, conectar membros com objetivos parecidos e melhorar o club. Não vendemos seus dados.')}</p>
       <h3 style={h}>{t('SEUS DIREITOS')}</h3>

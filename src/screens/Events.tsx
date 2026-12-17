@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { supabase, errMsg, type Profile } from '../lib/supabase'
-import { Loading, Sheet, toast } from '../ui'
+import { Loading, Sheet, toast, IgLink, buzz } from '../ui'
 import { t, locale } from '../lib/i18n'
 
 const KINDS = ['TREINO', 'JANTAR', 'ENCONTRO', 'VIAGEM'] as const
 export const SPONSOR_MIN = 8
-type Ev = { id: number; host_id: string; kind: string; title: string; starts_at: string; place: string; description: string; sponsored: boolean; approved: boolean; profiles: { full_name: string }; event_rsvps: { user_id: string; profiles: { full_name: string } }[] }
+type Ev = { id: number; host_id: string; kind: string; title: string; starts_at: string; place: string; description: string; sponsored: boolean; approved: boolean; profiles: { full_name: string; instagram: string | null }; event_rsvps: { user_id: string; profiles: { full_name: string; instagram: string | null } }[] }
 
 function when(iso: string) {
   const d = new Date(iso)
@@ -19,19 +19,22 @@ export function Events({ profile }: { profile: Profile }) {
 
   async function load() {
     const since = new Date(Date.now() - 6 * 3600000).toISOString()
-    const { data } = await supabase.from('events').select('*, profiles!events_host_id_fkey(full_name), event_rsvps(user_id, profiles(full_name))').gte('starts_at', since).order('starts_at')
+    const { data } = await supabase.from('events').select('*, profiles!events_host_id_fkey(full_name, instagram), event_rsvps(user_id, profiles(full_name, instagram))').gte('starts_at', since).order('starts_at')
     setList((data as unknown as Ev[]) ?? [])
   }
   useEffect(() => { void load() }, [])
 
   async function rsvp(e: Ev) {
     const going = e.event_rsvps.some((r) => r.user_id === profile.id)
+    // atualiza na hora; o servidor confirma por trás
+    const me = { user_id: profile.id, profiles: { full_name: profile.full_name, instagram: profile.instagram ?? null } }
+    setList((l) => l?.map((x) => x.id !== e.id ? x : { ...x, event_rsvps: going ? x.event_rsvps.filter((r) => r.user_id !== profile.id) : [...x.event_rsvps, me] }) ?? null)
+    if (!going) { buzz(); toast(t('Presença confirmada')) }
     const { error } = going
       ? await supabase.from('event_rsvps').delete().eq('event_id', e.id).eq('user_id', profile.id)
       : await supabase.from('event_rsvps').insert({ event_id: e.id, user_id: profile.id })
-    if (error) return toast(errMsg(error))
-    if (!going) toast(t('Presença confirmada'))
-    await load()
+    if (error) toast(errMsg(error))
+    void load()
   }
 
   async function sponsor(e: Ev) {
@@ -85,7 +88,7 @@ export function Events({ profile }: { profile: Profile }) {
           <article key={e.id} className="stack gap8" style={{ paddingBottom: 24, borderBottom: '1px solid var(--line)' }}>
             <div className="row between gap8"><span className="label">{t(e.kind)} · {when(e.starts_at)}</span>{sponsored && <span className="badge">KRONE SPONSORED</span>}</div>
             <button onClick={() => setOpen(e)} style={{ background: 'none', border: 'none', padding: 0, textAlign: 'left', color: 'var(--silver)', fontSize: 20, fontWeight: 300, letterSpacing: 0.5 }}>{e.title}</button>
-            <span className="p" style={{ fontSize: 12 }}>{e.place} · {t('por {n}', { n: e.host_id === profile.id ? t('você') : e.profiles.full_name })}</span>
+            <span className="p" style={{ fontSize: 12 }}>{e.place} · {t('por {n}', { n: e.host_id === profile.id ? t('você') : e.profiles.full_name })}{e.host_id !== profile.id && e.profiles.instagram && <> · <IgLink h={e.profiles.instagram} /></>}</span>
             <div className="row between gap12" style={{ paddingTop: 4 }}>
               <button className="link muted" onClick={() => setOpen(e)}>{t('{n} confirmados', { n: e.event_rsvps.length })}</button>
               <button className={'btn sm' + (going ? '' : ' ghost')} style={going ? {} : { borderColor: 'var(--silver)' }} onClick={() => rsvp(e)}>{going ? t('Confirmado') : t('Eu vou')}</button>
@@ -98,10 +101,12 @@ export function Events({ profile }: { profile: Profile }) {
         <Sheet title={t(open.kind)} onClose={() => setOpen(null)}>
           <span style={{ fontSize: 24, fontWeight: 300 }}>{open.title}</span>
           <span className="label">{when(open.starts_at)}</span>
-          <span className="p">{open.place} · {t('por {n}', { n: open.profiles.full_name })}</span>
+          <span className="p">{open.place} · {t('por {n}', { n: open.profiles.full_name })} {open.profiles.instagram && <IgLink h={open.profiles.instagram} size={13} />}</span>
           {open.description && <p className="body">{open.description}</p>}
           <div className="stack gap8"><span className="label">{t('Confirmados ({n})', { n: open.event_rsvps.length })}</span>
-            <p className="p">{open.event_rsvps.map((r) => r.profiles.full_name).join(', ') || t('Ninguém ainda.')}</p></div>
+            {open.event_rsvps.length === 0 ? <p className="p">{t('Ninguém ainda.')}</p> : open.event_rsvps.map((r) => (
+              <div key={r.user_id} className="row between gap12" style={{ minHeight: 32 }}><span className="p" style={{ color: 'var(--silver)' }}>{r.profiles.full_name}</span><IgLink h={r.profiles.instagram} size={13} /></div>
+            ))}</div>
           <a className="link muted" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(open.place)}`} target="_blank" rel="noreferrer">{t('Ver no mapa')}</a>
           {profile.is_admin && open.approved === false && <button className="btn" onClick={() => approve(open)}>{t('Aprovar')}</button>}
           {profile.is_admin && open.approved !== false && <button className="btn ghost" onClick={() => sponsor(open)}>{open.sponsored ? t('Remover patrocínio') : t('Marcar como Krone Sponsored')}</button>}
